@@ -1,6 +1,6 @@
 # Maintainer: vkardin <63503018+vkardin@users.noreply.github.com>
 pkgname=snapt-bin
-pkgver=3.0.0
+pkgver=3.0.2
 pkgrel=1
 pkgdesc="Fast, lightweight, open-source screenshot tool (prebuilt)"
 arch=('x86_64')
@@ -16,7 +16,7 @@ provides=('snapt')
 conflicts=('snapt')
 source=("https://github.com/vkardin/snapt/releases/download/v${pkgver}/snapt_${pkgver}_amd64.deb"
         "LICENSE-${pkgver}::https://raw.githubusercontent.com/vkardin/snapt/v${pkgver}/LICENSE")
-sha256sums=('e250f33838f65b73726474e5924e40944d88c3e00f234ede4f6001a8e3e23da7'
+sha256sums=('a2789af3c009073834d218ccbc015ae211ce349c23f739fd577ab1e6a8074514'
             '3f3314be021ff5b67237b928b4e444c58345e5463a698301a13a6aa044eac75c')
 
 package() {
