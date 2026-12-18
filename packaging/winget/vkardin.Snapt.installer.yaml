@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.9.0.schema.json
 PackageIdentifier: vkardin.Snapt
-PackageVersion: 3.0.0
+PackageVersion: 3.0.2
 InstallerType: exe
 InstallerSwitches:
   Silent: /S
@@ -10,10 +10,10 @@ InstallModes:
   - interactive
   - silent
 UpgradeBehavior: install
-ReleaseDate: 2026-10-31
+ReleaseDate: 2026-12-18
 Installers:
   - Architecture: x64
-    InstallerUrl: https://github.com/vkardin/snapt/releases/download/v3.0.0/snapt_3.0.0_x64-setup.exe
-    InstallerSha256: F7B0AFA681CAE16AAFB2BBC00AFC8A4AD6735084D7B1108BA5417A5CC0D6CBA4
+    InstallerUrl: https://github.com/vkardin/snapt/releases/download/v3.0.2/snapt_3.0.2_x64-setup.exe
+    InstallerSha256: 87EBC93B21B1AB8FA59CD588C87532622BA68E2AAE79C5E4E36F4C3D4EF0B2A7
 ManifestType: installer
 ManifestVersion: 1.9.0

@@ -1,9 +1,9 @@
 cask "snapt" do
   arch arm: "aarch64", intel: "x64"
 
-  version "3.0.0"
-  sha256 arm:   "47a1c247099d02263650dc8c4c0115a58c0590e2df67b8a4a2608354fd7e08da",
-         intel: "9b67a92f99c2c512e899e54caadaeedbdb5a2dd3fda48d304c0bcca7e786a8cf"
+  version "3.0.2"
+  sha256 arm:   "abb3f3cc0cc6692955fd757978f25361f9df49df791a003c09bf3d2667d35e6c",
+         intel: "b212df0bb8fff2b17a9c020e09b0d910d0d61cd3e815275b08279a9af7ed6f29"
 
   url "https://github.com/vkardin/snapt/releases/download/v#{version}/Snapt_#{version}_#{arch}.dmg"
   name "Snapt"
