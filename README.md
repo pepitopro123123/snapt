@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src=".github/assets/project-banner.svg" alt="Snapt by vkardin" width="100%">
+<img src=".github/assets/banner-en.png" alt="Snapt: A screenshot in one key, arrows right on top" width="100%">
 
 **A fast, lightweight, open-source screenshot tool for Windows, macOS and Linux.**
 
