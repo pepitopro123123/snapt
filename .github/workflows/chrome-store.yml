@@ -1,0 +1,71 @@
+name: Chrome Web Store
+
+# Sends the Chrome archive of a release to the Chrome Web Store and submits it for review.
+# There are no keys: Google trusts this repository's main branch directly.
+# Runs after a release, or by hand from the Actions tab.
+on:
+  workflow_run:
+    workflows: ["Extension release"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: chrome-store
+  cancel-in-progress: false
+
+env:
+  ITEM: publishers/b6b2b815-53e1-4245-b4ac-6efe0be3dfc1/items/cgojajobdffefmabijahgncknakoegic
+  API: https://chromewebstore.googleapis.com
+
+jobs:
+  send:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/471943923068/locations/global/workloadIdentityPools/github/providers/github-actions
+          service_account: webstore-release@vkardin-webstore.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/chromewebstore
+      - name: Upload and submit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: |
+          VERSION=$(python3 -c 'import json; print(json.load(open("extension/src/manifest.json"))["version"])')
+          call() { curl -sS --fail-with-body -H "Authorization: Bearer $TOKEN" "$@"; }
+
+          call "$API/v2/$ITEM:fetchStatus" | tee status.json
+          python3 - "$VERSION" <<'P' && exit 0
+          import json, sys
+          s = json.load(open("status.json"))
+          seen = [c.get("crxVersion") for k in ("publishedItemRevisionStatus", "submittedItemRevisionStatus")
+                  for c in s.get(k, {}).get("distributionChannels", [])]
+          if sys.argv[1] in seen:
+              print(f"Version {sys.argv[1]} is already in the store or under review.")
+              sys.exit(0)
+          sys.exit(1)
+          P
+
+          gh release download "extension-v$VERSION" --pattern '*chrome*.zip' --dir dist
+          ZIP=$(ls dist/*.zip)
+          unzip -p "$ZIP" manifest.json | python3 -c 'import json,sys; assert json.load(sys.stdin)["version"] == sys.argv[1]' "$VERSION"
+
+          call -X POST -H "Content-Type: application/zip" --data-binary @"$ZIP" "$API/upload/v2/$ITEM:upload" | tee upload.json
+          for i in $(seq 20); do
+            STATE=$(python3 -c 'import json; print(json.load(open("upload.json")).get("uploadState") or json.load(open("upload.json")).get("lastAsyncUploadState"))')
+            [ "$STATE" = SUCCEEDED ] && break
+            [ "$STATE" = IN_PROGRESS ] || [ "$STATE" = UPLOAD_IN_PROGRESS ] || { echo "Upload: $STATE"; exit 1; }
+            sleep 5
+            call "$API/v2/$ITEM:fetchStatus" | tee upload.json
+          done
+          [ "$STATE" = SUCCEEDED ]
+          call -X POST -H "Content-Type: application/json" -d '{}' "$API/v2/$ITEM:publish"
