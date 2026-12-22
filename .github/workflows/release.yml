@@ -76,11 +76,11 @@ jobs:
             target: x86_64-pc-windows-msvc
             formats: wix
           - name: macOS Apple Silicon
-            os: macos-latest
+            os: macos-15-intel
             target: aarch64-apple-darwin
             formats: dmg
           - name: macOS Intel
-            os: macos-latest
+            os: macos-15-intel
             target: x86_64-apple-darwin
             formats: dmg
     runs-on: ${{ matrix.os }}
@@ -120,6 +120,13 @@ jobs:
           chmod 755 "$tools/AppRun-x86_64"
       - name: Package
         run: cargo packager --release --target ${{ matrix.target }} --formats ${{ matrix.formats }}
+      - name: Check the Mac program
+        # Both Mac builds are made on Intel machines: the arm64 ones are often out of stock.
+        # An arm64 program does not start without a signature, at least an ad-hoc one.
+        if: runner.os == 'macOS'
+        run: |
+          lipo -info "target/${{ matrix.target }}/release/snapt"
+          codesign -v "target/${{ matrix.target }}/release/snapt" || test "${{ matrix.target }}" = x86_64-apple-darwin
       - name: Build the Windows installer
         if: runner.os == 'Windows'
         shell: bash
