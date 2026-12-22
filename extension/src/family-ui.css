@@ -72,6 +72,9 @@ html[data-family-app=leveler] .popup-links{justify-content:flex-start;gap:20px;p
 html[data-family-app=leveler] .popup-links button{font-size:13px}
 html[data-family-app=leveler] footer{margin:0;padding:0 18px;font-size:12px}
 
+html[data-family-app=leveler] #wave{display:block;width:calc(100% + 36px);height:136px;margin:16px -18px 10px;color:var(--signal-ink)}
+html[data-family-app=leveler] .meters{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
 /* ---- Video Drift: the video on top, the way out of the page right under it ---- */
 html[data-family-app=video-drift] body:has(>#view-current){width:356px;padding:0;gap:0}
 html[data-family-app=video-drift] body:has(>#view-current) .head{padding:16px 18px 12px}
@@ -108,6 +111,12 @@ html[data-family-app=video-drift] .foot span{display:none}
 html[data-family-app=video-drift] .bms li,html[data-family-app=video-drift] .bms .t{background:none}
 html[data-family-app=video-drift] .bms .t{color:var(--accent)}
 
+/* The window has left its place on the page: a dashed gap stays behind, the picture hangs over the edge. */
+html[data-family-app=video-drift] .now{position:relative;padding-top:142px;overflow:hidden}
+html[data-family-app=video-drift] .now::before{content:"";position:absolute;left:18px;top:20px;width:150px;height:86px;border:2px dashed color-mix(in srgb,var(--signal-ink) 45%,transparent);border-radius:4px;background:linear-gradient(color-mix(in srgb,var(--signal-ink) 30%,transparent),color-mix(in srgb,var(--signal-ink) 30%,transparent)) 0 100%/0 0 no-repeat}
+html[data-family-app=video-drift] .now::after{content:"";position:absolute;right:-16px;top:32px;width:172px;height:97px;border-radius:5px;background:linear-gradient(var(--signal),var(--signal)) 0 100%/46% 5px no-repeat,linear-gradient(#ffffff59,#ffffff59) 0 100%/100% 5px no-repeat,radial-gradient(circle at 66% 40%,#ffe0a0 0 13px,transparent 14px),conic-gradient(from 135deg at 30% 42%,#2a1440 90deg,transparent 0),conic-gradient(from 135deg at 78% 58%,#1d0d31 90deg,transparent 0),linear-gradient(#5a2a6e,#e0567a 62%,#ff9a6a);box-shadow:0 12px 22px -6px #3a1c04a6;transform:rotate(-5deg);transition:transform .25s}
+html[data-family-app=video-drift] #main:has(#pip:is(:hover,:focus-visible)) .now::after{transform:translate(10px,-10px) rotate(3deg)}
+
 /* ---- Snapt: the first way to shoot is one big target ---- */
 html[data-family-app=snapt] .top{background:none;color:var(--text);border:0;padding:16px 14px 14px 18px}
 html[data-family-app=snapt] .top .title{align-items:baseline;gap:8px}
@@ -138,6 +147,20 @@ html[data-family-app=snapt] .hero{background:none;color:var(--text)}
 html[data-family-app=snapt] :is(.hero p,.hero .sub,.top nav a){color:var(--muted)}
 html[data-family-app=snapt] .bar{background:var(--bg)}
 
+/* The main button is drawn as the thing it makes: a selection with its handles and its size. */
+html[data-family-app=snapt] .shot:first-child{--h:var(--signal-ink);background:color-mix(in srgb,var(--bg) 62%,#000);padding:44px 26px 26px;margin-bottom:6px;cursor:crosshair}
+@media(prefers-color-scheme:light){html[data-family-app=snapt] .shot:first-child{background:#cdc7e8}}
+html[data-family-app=snapt] .shot:first-child:hover{filter:none}
+html[data-family-app=snapt] .shot:first-child span{position:relative;background:var(--signal);color:var(--signal-ink);padding:22px 20px 20px;outline:2px dashed var(--signal-ink);outline-offset:-2px;transition:margin .18s,padding .18s}
+html[data-family-app=snapt] .shot:first-child:is(:hover,:focus-visible) span{margin:-7px;padding:29px 27px 27px}
+html[data-family-app=snapt] .shot:first-child span::before{content:attr(data-size);position:absolute;left:0;bottom:calc(100% + 6px);padding:2px 8px;border-radius:4px;background:var(--signal);color:var(--signal-ink);font:500 13px/1.4 var(--font);font-variant-numeric:tabular-nums}
+html[data-family-app=snapt] .shot:first-child span::after{content:"";position:absolute;inset:-6px;pointer-events:none;--d:linear-gradient(var(--signal),var(--signal));background:var(--d) 0 0,var(--d) 50% 0,var(--d) 100% 0,var(--d) 0 50%,var(--d) 100% 50%,var(--d) 0 100%,var(--d) 50% 100%,var(--d) 100% 100%;background-size:11px 11px;background-repeat:no-repeat;filter:drop-shadow(0 0 0 var(--signal-ink)) drop-shadow(0 0 1px var(--signal-ink))}
+html[data-family-app=snapt] .shot:first-child b{font-size:29px}
+html[data-family-app=snapt] .shot:first-child small{max-width:15em;font-size:14px}
+html[data-family-app=snapt] .shot:first-child i{display:none}
+html[data-family-app=snapt] .shot:first-child kbd{position:absolute;right:26px;top:16px;background:none;color:var(--text)}
+html[data-family-app=snapt] .shot:first-child{position:relative}
+
 /* ---- UNI lives inside Telegram and keeps the reader's Telegram accent for charts ---- */
 html[data-family-app=uni-homebot]{--neon:var(--tg-theme-link-color,var(--accent));--pink:#e0a061;--on:var(--accent-ink)}
 html[data-family-app=uni-homebot] button.btn.primary{background:var(--accent);color:var(--accent-ink);box-shadow:none}
@@ -149,8 +172,14 @@ html[data-theme=cinema] body:has(>.sticky) .sticky{margin:0;padding:16px 18px 10
 html[data-theme=cinema] .sticky header{margin:0 0 10px}
 html[data-theme=cinema] .quick button.q{border:0;background:var(--field);color:var(--text);width:36px;height:34px}
 html[data-theme=cinema] .quick button.q.on{background:var(--accent);color:var(--accent-ink)}
-html[data-theme=cinema] .stage{display:block;margin:0;padding:30px 18px 14px;background:#0b0514}
-html[data-theme=cinema] .stage .screen{width:210px;margin:0 auto 26px}
+/* The picture lights the whole popup, the way the extension lights a page. */
+html[data-theme=cinema] body:has(>.sticky){position:relative;overflow-x:hidden}
+html[data-theme=cinema] .stage{display:block;margin:0;padding:22px 22px 12px;background:none;overflow:visible}
+html[data-theme=cinema] .stage::after{content:"";position:absolute;z-index:-1;left:0;right:0;top:-50px;height:480px;pointer-events:none;background:radial-gradient(75% 46% at 50% 32%,#ff9a5cd9,#e8587fa6 45%,transparent 100%),radial-gradient(90% 40% at 50% 8%,#5a4fe0a6,transparent)}
+html[data-theme=cinema] body:has(>.stage .screen:not(.lit)) .stage::after{opacity:.12}
+html[data-theme=cinema] .stage{z-index:0}
+html[data-theme=cinema] body:has(>.sticky) .card{position:relative;z-index:1}
+html[data-theme=cinema] .stage .screen{width:100%;margin:0 0 16px}
 html[data-theme=cinema] .stage .status{font-size:14px}
 html[data-theme=cinema] .status i{display:none}
 html[data-theme=cinema] #perm{margin:0;padding:14px 18px;border:0;border-radius:0;background:var(--signal);color:var(--signal-ink);font-size:14px}

@@ -29,3 +29,9 @@ for (const button of document.querySelectorAll('[data-action="settings"]')) {
     window.close();
   });
 }
+
+// The first button is drawn as a selection, so it shows its own size like a real one.
+const selection = document.querySelector('.shot span');
+new ResizeObserver(() => {
+  selection.dataset.size = `${selection.offsetWidth} × ${selection.offsetHeight}`;
+}).observe(selection, { box: 'border-box' });
