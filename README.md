@@ -8,7 +8,8 @@
 <a href="https://vkardin.github.io/snapt/"><img src="https://raw.githubusercontent.com/vkardin/vkardin/main/assets/readme/button-snapt-site-en.svg" height="46" alt="Website"></a>
 </p>
 
-<p align="center">Windows, macOS, Linux, Chrome, Firefox · free · MIT</p>
+<p align="center">Windows, macOS, Linux, Chrome, Firefox · free · MIT<br>
+<b>English</b> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a></p>
 <!-- header:end -->
 
 **Snapt** is a fast, lightweight, open-source screenshot tool. Press PrtSc, select an area, add an arrow or a caption, then copy it or save it. No accounts, no cloud, a few megabytes on disk.
