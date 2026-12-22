@@ -1,0 +1,48 @@
+name: Extension release
+
+# A new version in extension/src/manifest.json that reaches main gets its own release
+# with the Chrome and Firefox archives. The desktop app stays the latest release.
+on:
+  push:
+    branches: [main]
+    paths:
+      - extension/**
+      - .github/workflows/extension-release.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: extension-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(python3 -c 'import json; print(json.load(open("extension/src/manifest.json"))["version"])')
+          echo "tag=extension-v$V" >> "$GITHUB_OUTPUT"
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          if gh release view "extension-v$V" >/dev/null 2>&1; then echo "publish=false" >> "$GITHUB_OUTPUT"; else echo "publish=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.plan.outputs.publish == 'true'
+        with:
+          targets: wasm32-unknown-unknown
+      - if: steps.plan.outputs.publish == 'true'
+        run: |
+          for f in extension/src/*.js; do node --check "$f"; done
+          python3 extension/build.py
+      - if: steps.plan.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.plan.outputs.tag }}
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          cp "extension/notes/$VERSION.md" notes.md 2>/dev/null || echo "Snapt for browsers $VERSION" > notes.md
+          gh release create "$TAG" extension/dist/*.zip --target "$GITHUB_SHA" --title "Snapt for browsers $VERSION" --notes-file notes.md --latest=false
