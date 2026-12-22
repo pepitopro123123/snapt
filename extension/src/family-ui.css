@@ -1,33 +1,168 @@
-/* vkardin UI 1.0.0; source: video-glow/ui-kit. */
-:root:not([data-theme]),:root[data-theme=cinema]{--bg:#0a0a0b;--card:#131315;--line:#27272c;--text:#f3f2ef;--muted:#a2a1aa;--field:#1c1c20;--track:#2a2a2e;--accent:#f3f2ef;--accent-ink:#0a0a0b;color-scheme:dark}
-@media(prefers-color-scheme:light){:root:not([data-theme]){--bg:#f6f6f3;--card:#ffffff;--line:#dfdfda;--text:#16161a;--muted:#62626d;--field:#efefec;--track:#d5d5d0;--accent:#16161a;--accent-ink:#ffffff;color-scheme:light}}
-:root{--font:Inter,system-ui,-apple-system,'Segoe UI',sans-serif;--accent-ink:var(--knob-on,var(--bg));--soft:var(--field);--chip:var(--field);--bar:var(--card);--fg:var(--text);--dim:var(--muted);--brand:var(--accent);--brand-strong:var(--accent);--accent-2:var(--accent);--r:16px;--r-card:16px;--r-tile:12px;--r-ctl:999px;--radius:16px}
-body{font-family:var(--font);-webkit-font-smoothing:antialiased}
+/* vkardin UI 2.0.0, snapt. Source: video-glow/ui-kit. */
+:root:not([data-theme]),:root[data-theme=cinema]{--bg:#2a1d6b;--text:#f3f0ff;--text-2:#e3dff3;--muted:#bfb9d9;--faint:#afa8cd;--line:#4a3f83;--field:#40347b;--field-hover:#4e4386;--track:#5a508f;--card:#2a1d6b;--accent:#ffffff;--accent-ink:#2a1d6b;--signal:#ffffff;--signal-ink:#2a1d6b;--fill:#ffffff;--thumb:#f3f0ff;--off:#5a508f;--knob-off:#b7b1d3;--on:#ffffff;--knob-on:#2a1d6b;--sel-bg:#ffffff;--sel-text:#2a1d6b;--check:#847cae;--ok:#ffffff;--warn:#ffcf7a;--warn-bg:#48366d;--soft:#40347b;--chip:#40347b;--bar:#2a1d6b;--fg:#f3f0ff;--dim:#bfb9d9;--brand:#ffffff;--brand-strong:#ffffff;--accent-2:#ffffff;--shadow:none;color-scheme:dark}
+@media(prefers-color-scheme:light){:root:not([data-theme]){--bg:#f8f7ff;--text:#2a1d6b;--text-2:#3a2e77;--muted:#605691;--faint:#70679d;--line:#d7d4e7;--field:#e1dfef;--field-hover:#d3d0e4;--track:#c7c3db;--card:#f8f7ff;--accent:#2a1d6b;--accent-ink:#f3f0ff;--signal:#2a1d6b;--signal-ink:#f3f0ff;--fill:#2a1d6b;--thumb:#2a1d6b;--off:#c7c3db;--knob-off:#685e97;--on:#2a1d6b;--knob-on:#f3f0ff;--sel-bg:#2a1d6b;--sel-text:#f3f0ff;--check:#9b95bc;--ok:#2a1d6b;--warn:#8a4b00;--warn-bg:#e9dfdb;--soft:#e1dfef;--chip:#e1dfef;--bar:#f8f7ff;--fg:#2a1d6b;--dim:#605691;--brand:#2a1d6b;--brand-strong:#2a1d6b;--accent-2:#2a1d6b;--shadow:none;color-scheme:light}}
+/* Two colours per program: the ground and the ink. Everything between them is mixed from the pair.
+   One block in the signal colour holds the thing the program is for; the rest lies flat on the ground. */
+@font-face{font-family:Geologica;font-weight:100 900;font-display:swap;src:url(ui-fonts/geologica-latin.woff2) format("woff2")}
+@font-face{font-family:Geologica;font-weight:100 900;font-display:swap;src:url(ui-fonts/geologica-cyrillic.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Onest;font-weight:100 900;font-display:swap;src:url(ui-fonts/onest-latin.woff2) format("woff2")}
+@font-face{font-family:Onest;font-weight:100 900;font-display:swap;src:url(ui-fonts/onest-cyrillic.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+
+:root{--display:Geologica,"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;--font:Onest,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--r:8px;--r-card:0px;--r-tile:8px;--r-ctl:8px;--radius:8px}
+html,body{background:var(--bg)}
+body{color:var(--text);font-family:var(--font);font-size:14px;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font-family:var(--font)}
-:focus-visible{outline:2px solid var(--text);outline-offset:3px}
+:focus-visible{outline:2px solid var(--text);outline-offset:2px}
 button:disabled{cursor:default}
-.card,.now,.settings,.empty{border-radius:16px}
-button.primary,.btn.primary,.btn-primary{border-radius:999px;background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-input[type=text],input[type=number],input[type=search],select,textarea{border-radius:10px}
+.brand b,.title b,.head strong{font-family:var(--display);font-weight:700;font-size:19px;letter-spacing:-.035em}
+h1,h2,h3{font-family:var(--display);font-weight:650;letter-spacing:-.025em}
+.logo,.brand img,.head img,.top img{border-radius:0;box-shadow:none}
+
+/* Sections: no boxes, only space and one rule between them. */
+.card,.group,.settings,.video-card{background:none;border:0;border-radius:0;box-shadow:none}
+
+/* Controls: one shape, 8 px. */
+button.primary,.btn.primary,.btn-primary{border-radius:8px;background:var(--accent);border-color:var(--accent);color:var(--accent-ink);box-shadow:none;font-weight:600}
+input[type=text],input[type=number],input[type=search],select,textarea{border-radius:8px;border:1px solid transparent;background-color:var(--field);color:var(--text)}
+select option{background:var(--bg);color:var(--text)}
 input[type=checkbox]{accent-color:var(--accent)}
-button.icon,.icon{border-radius:10px}
-html[data-family-app=snapt] .top{background:var(--bg);color:var(--text);border-bottom:1px solid var(--line)}
-html[data-family-app=snapt] .top .icon,html[data-family-app=snapt] .top .version{color:var(--muted);background:var(--field)}
-html[data-family-app=snapt] .top .title b{font-weight:650;letter-spacing:-.01em}
-html[data-family-app=snapt] .shot:is(:hover,:focus-visible) i{background:var(--accent);color:var(--accent-ink)}
-html[data-family-app=snapt] .bar{background:var(--card)}
-html[data-family-app=snapt] .brand img{box-shadow:none}
-html[data-family-app=snapt] .btn,html[data-family-app=snapt] button.primary{border-radius:999px}
-html[data-family-app=uni-homebot]{--neon:var(--tg-theme-link-color,#a98bff);--pink:#e0a061;--on:var(--accent-ink)}
-html[data-family-app=uni-homebot] .btn.primary{background:var(--accent);color:var(--accent-ink)}
-html[data-family-app=uni-homebot] .card{border-radius:16px}
+button.icon,.icon{border-radius:8px}
+output{font-variant-numeric:tabular-nums}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
-html[data-family-app=snapt] .top .brand{color:var(--text)}
-html[data-family-app=snapt] .top nav a{color:var(--muted)}
-html[data-family-app=snapt] .hero{background:var(--card);color:var(--text);border-bottom:1px solid var(--line)}
-html[data-family-app=snapt] .hero p,html[data-family-app=snapt] .hero .sub{color:var(--muted)}
-html[data-family-app=snapt] button[aria-pressed=true],html[data-family-app=snapt] .btn{background:var(--accent);color:var(--accent-ink)}
-html[data-family-app=snapt] button.primary{box-shadow:none}
+/* ---- Leveler: the sound block is the program ---- */
+html[data-family-app=leveler] body:has(>#levelCard){width:370px;padding:0 0 14px}
+html[data-family-app=leveler] body:has(>#levelCard)>header{margin:0;padding:16px 18px 14px}
+html[data-family-app=leveler] .status{border:0;border-radius:0;margin:0;padding:0 18px 14px;font-size:13px;gap:0}
+html[data-family-app=leveler] .status i{display:none}
+html[data-family-app=leveler] .status.warn{color:var(--warn)}
+html[data-family-app=leveler] :is(.card,.notice){margin:0;padding:16px 18px}
+html[data-family-app=leveler] .notice{border-radius:0}
+html[data-family-app=leveler] .card+.card{border-top:1px solid var(--line)}
+html[data-family-app=leveler] .card.quick{background:none}
+html[data-family-app=leveler] :is(#presetCard,#volumeCard){border-top:1px solid var(--line)}
+html[data-family-app=leveler] .row label{font-weight:500;font-size:14px}
+html[data-family-app=leveler] #levelCard{--field:color-mix(in srgb,var(--signal-ink) 10%,transparent);background:var(--signal);color:var(--signal-ink);border:0;padding:18px;--muted:color-mix(in srgb,var(--signal-ink) 82%,var(--signal));--text:var(--signal-ink);--accent:var(--signal-ink);--track:color-mix(in srgb,var(--signal-ink) 24%,var(--signal))}
+html[data-family-app=leveler] #levelCard+.card{border-top:0}
+html[data-family-app=leveler] #levelCard>.row{align-items:flex-end;margin-bottom:8px}
+html[data-family-app=leveler] #levelCard>.row label{font:650 22px/1.05 var(--display);letter-spacing:-.03em;max-width:7em}
+html[data-family-app=leveler] #levelOut{font:700 54px/.8 var(--display);letter-spacing:-.06em;color:var(--signal-ink)}
+html[data-family-app=leveler] .meters{gap:7px;margin:14px 0 4px}
+html[data-family-app=leveler] .meter{font-size:12px}
+html[data-family-app=leveler] .meter b{height:12px;border-radius:2px}
+html[data-family-app=leveler] .meter i{border-radius:0}
+html[data-family-app=leveler] #meterSource{border:0;border-radius:8px;background:var(--field)}
+html[data-family-app=leveler] .chips{gap:4px}
+html[data-family-app=leveler] .chips button{border:0;border-radius:6px;background:var(--field);color:var(--text);padding:7px 0;font-size:13px}
+html[data-family-app=leveler] .chips button.on{background:var(--accent);color:var(--accent-ink);font-weight:600}
+html[data-family-app=leveler] .btn{border:0;background:var(--field);height:36px;font-size:13px;border-radius:8px}
+html[data-family-app=leveler] .btn.primary{background:var(--accent)}
+html[data-family-app=leveler] .btn.danger{background:#c0392b}
+html[data-family-app=leveler] .quick>button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+html[data-family-app=leveler] :is(select,.name-form input){height:36px}
+html[data-family-app=leveler] button.icon{border:0;background:var(--field);color:var(--text);width:36px;height:36px}
+html[data-family-app=leveler] .hbtns button.icon{background:none;font-size:18px}
+html[data-family-app=leveler] details.fold{padding:0}
+html[data-family-app=leveler] details.fold summary{padding:14px 18px;font-size:14px}
+html[data-family-app=leveler] details.fold summary::after{content:"";width:7px;height:7px;margin:3px 3px 0 0;border:solid var(--muted);border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+html[data-family-app=leveler] details.fold[open] summary::after{transform:translateY(4px) rotate(225deg)}
+html[data-family-app=leveler] :is(.sliders,.speed-content,.hint.pad){padding-inline:18px}
+html[data-family-app=leveler] .settings-entry{border-top:1px solid var(--line);color:var(--text);padding:14px 18px}
+html[data-family-app=leveler] .popup-links{justify-content:flex-start;gap:20px;padding:10px 18px 4px;border-top:1px solid var(--line)}
+html[data-family-app=leveler] .popup-links button{font-size:13px}
+html[data-family-app=leveler] footer{margin:0;padding:0 18px;font-size:12px}
+
+/* ---- Video Drift: the video on top, the way out of the page right under it ---- */
+html[data-family-app=video-drift] body:has(>#view-current){width:356px;padding:0;gap:0}
+html[data-family-app=video-drift] body:has(>#view-current) .head{padding:16px 18px 12px}
+html[data-family-app=video-drift] .ver{background:none;padding:0;font-size:12px}
+html[data-family-app=video-drift] body:has(>#view-current) .tabs{padding:0 18px}
+html[data-family-app=video-drift] .tabs{background:none;border-radius:0;padding:0;gap:18px;border-bottom:1px solid var(--line)}
+html[data-family-app=video-drift] .tabs button{flex:none;padding:8px 0 10px;font-size:14px;border-radius:0;box-shadow:inset 0 -3px 0 transparent;background:none}
+html[data-family-app=video-drift] .tabs button[aria-selected=true]{color:var(--text);background:none;box-shadow:inset 0 -3px 0 var(--accent);font-weight:600}
+html[data-family-app=video-drift] [role=tabpanel]{padding:16px 18px}
+html[data-family-app=video-drift] #view-current{gap:0;padding:0}
+html[data-family-app=video-drift] #main{gap:0}
+html[data-family-app=video-drift] .now{background:var(--signal);color:var(--signal-ink);border:0;border-radius:0;box-shadow:none;padding:18px 18px 12px}
+html[data-family-app=video-drift] .now .title{font:650 22px/1.12 var(--display);letter-spacing:-.03em;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+html[data-family-app=video-drift] :is(.now .time,.now .mode){color:inherit;font-size:14px;margin-top:6px}
+html[data-family-app=video-drift] button.primary#pip{border-radius:0;background:var(--signal);color:var(--signal-ink);border:solid var(--signal);border-width:4px 18px 18px;background:var(--signal-ink);background-clip:padding-box;color:var(--signal);box-shadow:none;padding:13px 0;display:block;width:100%;font-size:16px}
+html[data-family-app=video-drift] #main>.row{padding:14px 18px 0}
+html[data-family-app=video-drift] #note{margin:8px 18px 14px}
+html[data-family-app=video-drift] .group{padding:14px 18px;border-top:1px solid var(--line)}
+html[data-family-app=video-drift] .label{font-size:14px;font-weight:500;color:var(--text);text-transform:none;letter-spacing:0}
+html[data-family-app=video-drift] output{color:var(--text);font-size:14px;font-weight:500}
+html[data-family-app=video-drift] .count{background:none;color:var(--muted);padding:0}
+html[data-family-app=video-drift] .chips{background:none;padding:0;gap:4px}
+html[data-family-app=video-drift] .chips button{background:var(--field);color:var(--text);border-radius:6px;padding:7px 5px}
+html[data-family-app=video-drift] .chips button.on{background:var(--accent);color:var(--accent-ink);box-shadow:none}
+html[data-family-app=video-drift] button:not(.primary,.tabs button,.icon,.chips button,.video-title,.t,.n,.x){border:0;background:var(--field);border-radius:8px;min-height:38px}
+html[data-family-app=video-drift] body:has(>#view-current) :is(#exportThis,#saveLater,#openLibrary){margin:0 18px 8px}
+html[data-family-app=video-drift] #exportThis{margin-top:14px}
+html[data-family-app=video-drift] .empty{border:0;background:none;border-radius:0;text-align:left;padding:18px;font-size:15px;line-height:1.45;color:var(--text)}
+html[data-family-app=video-drift] .settings{padding:14px 18px;border-top:1px solid var(--line);margin-top:8px}
+html[data-family-app=video-drift] .settings summary{color:var(--text);font-weight:500}
+html[data-family-app=video-drift] .settings summary::after{content:"";width:7px;height:7px;margin:3px 3px 0 0;border:solid var(--muted);border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+html[data-family-app=video-drift] .foot{justify-content:flex-start;gap:20px;padding:12px 18px 16px;margin:0;border-top:1px solid var(--line);font-size:13px}
+html[data-family-app=video-drift] .foot span{display:none}
+html[data-family-app=video-drift] .bms li,html[data-family-app=video-drift] .bms .t{background:none}
+html[data-family-app=video-drift] .bms .t{color:var(--accent)}
+
+/* ---- Snapt: the first way to shoot is one big target ---- */
+html[data-family-app=snapt] .top{background:none;color:var(--text);border:0;padding:16px 14px 14px 18px}
+html[data-family-app=snapt] .top .title{align-items:baseline;gap:8px}
+html[data-family-app=snapt] .top .title b{font-size:19px}
+html[data-family-app=snapt] .version{background:none;padding:0;color:var(--muted);font-weight:400;font-size:12px}
+html[data-family-app=snapt] .top .icon{color:var(--text)}
+html[data-family-app=snapt] .top .icon:hover{background:var(--field)}
+html[data-family-app=snapt] main:has(>.shot){padding:0;gap:0}
+html[data-family-app=snapt] .shot{border:0;border-radius:0;padding:12px 18px;gap:14px}
+html[data-family-app=snapt] .shot:is(:hover,:focus-visible){background:var(--field)}
+html[data-family-app=snapt] .shot i,html[data-family-app=snapt] .shot:is(:hover,:focus-visible) i{background:none;color:inherit;width:24px;height:24px}
+html[data-family-app=snapt] .shot i svg{width:24px;height:24px;stroke-width:1.6}
+html[data-family-app=snapt] .shot b{font-size:15px;font-weight:500}
+html[data-family-app=snapt] .shot small{font-size:13px}
+html[data-family-app=snapt] .shot:first-child{background:var(--signal);color:var(--signal-ink);padding:20px 18px;margin-bottom:6px}
+html[data-family-app=snapt] .shot:first-child b{font:650 23px/1.1 var(--display);letter-spacing:-.03em;margin-bottom:4px}
+html[data-family-app=snapt] .shot:first-child small{color:inherit}
+html[data-family-app=snapt] .shot:first-child i{order:2;width:46px;height:46px}
+html[data-family-app=snapt] .shot:first-child i svg{width:46px;height:46px;stroke-width:1.3}
+html[data-family-app=snapt] .shot:first-child:hover{filter:brightness(.94)}
+html[data-family-app=snapt] kbd{font:500 12px/1.5 var(--font);border:0;background:var(--field);border-radius:4px;padding:1px 6px}
+html[data-family-app=snapt] body>footer{margin:6px 0 0;padding:14px 18px 16px;border-top:1px solid var(--line)}
+html[data-family-app=snapt] .tip{font-size:13px}
+html[data-family-app=snapt] .tip svg{color:inherit}
+html[data-family-app=snapt] .link{color:var(--text);font-weight:500;font-size:13px}
+html[data-family-app=snapt] .btn,html[data-family-app=snapt] button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-radius:8px;box-shadow:none}
+html[data-family-app=snapt] .hero{background:none;color:var(--text)}
+html[data-family-app=snapt] :is(.hero p,.hero .sub,.top nav a){color:var(--muted)}
+html[data-family-app=snapt] .bar{background:var(--bg)}
+
+/* ---- UNI lives inside Telegram and keeps the reader's Telegram accent for charts ---- */
+html[data-family-app=uni-homebot]{--neon:var(--tg-theme-link-color,var(--accent));--pink:#e0a061;--on:var(--accent-ink)}
 html[data-family-app=uni-homebot] button.btn.primary{background:var(--accent);color:var(--accent-ink);box-shadow:none}
 html[data-family-app=uni-homebot] .chip.on{color:var(--text)}
+
+/* ---- Video Glow: the default look only. Themes the reader picked stay as they were ---- */
+html[data-family-app=video-glow]:is([data-theme=cinema],:not([data-theme])) body:has(>.sticky){--b:18px;padding:0 0 14px}
+html[data-theme=cinema] body:has(>.sticky) .sticky{margin:0;padding:16px 18px 10px}
+html[data-theme=cinema] .sticky header{margin:0 0 10px}
+html[data-theme=cinema] .quick button.q{border:0;background:var(--field);color:var(--text);width:36px;height:34px}
+html[data-theme=cinema] .quick button.q.on{background:var(--accent);color:var(--accent-ink)}
+html[data-theme=cinema] .stage{display:block;margin:0;padding:30px 18px 14px;background:#0b0514}
+html[data-theme=cinema] .stage .screen{width:210px;margin:0 auto 26px}
+html[data-theme=cinema] .stage .status{font-size:14px}
+html[data-theme=cinema] .status i{display:none}
+html[data-theme=cinema] #perm{margin:0;padding:14px 18px;border:0;border-radius:0;background:var(--signal);color:var(--signal-ink);font-size:14px}
+html[data-theme=cinema] #permBtn{background:var(--signal-ink);color:var(--signal)}
+html[data-theme=cinema] body:has(>.sticky) .card{margin:0;padding:16px 18px;border-top:1px solid var(--line)}
+html[data-theme=cinema] .stage+.card{border-top:0!important}
+html[data-theme=cinema] :is(h3,summary h3){font-size:17px;font-weight:650}
+html[data-theme=cinema] #presets{margin-inline:-18px;padding-inline:18px}
+html[data-theme=cinema] .seg button.active,html[data-theme=cinema] .chip.active,html[data-theme=cinema] .seg button.active:hover{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+html[data-theme=cinema] .seg button.active i{border-color:var(--accent-ink)}
+html[data-theme=cinema] .check input{border-radius:4px}
+html[data-theme=cinema] :is(.lbl,.card>.top .lbl){font-size:14px;color:var(--text)}
+html[data-theme=cinema] :is(.hint,small){font-size:12.5px;color:var(--muted)}
+html[data-theme=cinema] input[type=range]{height:4px}
+html[data-theme=cinema] input[type=range]::-webkit-slider-thumb{box-shadow:none}
