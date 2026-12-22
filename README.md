@@ -1,22 +1,28 @@
-<div align="center">
+<!-- header:start -->
+<p align="center"><img src=".github/assets/banner-en.png" alt="Snapt: A screenshot in one key, arrows right on top" width="100%"></p>
 
-<img src=".github/assets/banner-en.png" alt="Snapt: A screenshot in one key, arrows right on top" width="100%">
+<p align="center">
+<a href="https://github.com/vkardin/snapt/releases/latest"><img src="https://raw.githubusercontent.com/vkardin/vkardin/main/assets/readme/button-snapt-download-en.svg" height="46" alt="Download"></a>
+<a href="https://chromewebstore.google.com/detail/cgojajobdffefmabijahgncknakoegic"><img src="https://raw.githubusercontent.com/vkardin/vkardin/main/assets/readme/button-snapt-chrome-en.svg" height="46" alt="Chrome"></a>
+<a href="https://addons.mozilla.org/firefox/addon/snapt-screenshots-images/"><img src="https://raw.githubusercontent.com/vkardin/vkardin/main/assets/readme/button-snapt-firefox-en.svg" height="46" alt="Firefox"></a>
+<a href="https://vkardin.github.io/snapt/"><img src="https://raw.githubusercontent.com/vkardin/vkardin/main/assets/readme/button-snapt-site-en.svg" height="46" alt="Website"></a>
+</p>
 
-**A fast, lightweight, open-source screenshot tool for Windows, macOS and Linux.**
+<p align="center">Windows, macOS, Linux, Chrome, Firefox · free · MIT</p>
+<!-- header:end -->
 
-Press PrtSc, select an area, add an arrow or a caption, then copy it or save it.<br>
-No accounts, no cloud, a few megabytes on disk.
+**Snapt** is a fast, lightweight, open-source screenshot tool. Press PrtSc, select an area, add an arrow or a caption, then copy it or save it. No accounts, no cloud, a few megabytes on disk.
 
-**[Website](https://vkardin.github.io/snapt/) ([RU](https://vkardin.github.io/snapt/ru/), [UA](https://vkardin.github.io/snapt/uk/)) · [Download](https://vkardin.github.io/snapt/#download) · [Chrome](https://chromewebstore.google.com/detail/cgojajobdffefmabijahgncknakoegic) · [Firefox](https://addons.mozilla.org/firefox/addon/snapt-screenshots-images/) · [Report a bug](https://github.com/vkardin/snapt/issues)**
+## Install
 
-[![CI](https://github.com/vkardin/snapt/actions/workflows/ci.yml/badge.svg)](https://github.com/vkardin/snapt/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-8B5CF6.svg)](LICENSE)
-![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-5B21B6.svg)
-[![Release](https://img.shields.io/github/v/release/vkardin/snapt?include_prereleases&color=7C3AED)](https://github.com/vkardin/snapt/releases)
-[![Downloads](https://img.shields.io/github/downloads/vkardin/snapt/total?color=7C3AED)](https://github.com/vkardin/snapt/releases)
-![Rust](https://img.shields.io/badge/made%20with-Rust-B7410E.svg)
+Download the installer for your system from the
+[website](https://vkardin.github.io/snapt/#download) or the
+[latest release](https://github.com/vkardin/snapt/releases):
+`.exe` or `.msi` for Windows, `.dmg` for macOS, `.deb` or AppImage for Linux.
 
-</div>
+Snapt is not code-signed yet. On Windows, click **More info → Run anyway** in the
+SmartScreen prompt. On macOS, open **System Settings → Privacy & Security** after the
+first launch attempt and click **Open Anyway**.
 
 ## Why Snapt
 
@@ -63,17 +69,6 @@ Alt+click viewer that zooms down to the pixel grid. Install it from the
 [Chrome Web Store](https://chromewebstore.google.com/detail/cgojajobdffefmabijahgncknakoegic) or
 [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/snapt-screenshots-images/). See
 [extension/README.md](extension/README.md).
-
-## Install
-
-Download the installer for your system from the
-[website](https://vkardin.github.io/snapt/#download) or the
-[latest release](https://github.com/vkardin/snapt/releases):
-`.exe` or `.msi` for Windows, `.dmg` for macOS, `.deb` or AppImage for Linux.
-
-Snapt is not code-signed yet. On Windows, click **More info → Run anyway** in the
-SmartScreen prompt. On macOS, open **System Settings → Privacy & Security** after the
-first launch attempt and click **Open Anyway**.
 
 ## Usage
 
@@ -197,6 +192,21 @@ system settings, for example on Wayland desktops without a global shortcuts port
 `snapt --logs` opens the folder with the log of the last run (`snapt.log`) and a
 `crash-<time>.txt` report for each crash. Attach them to a bug report.
 
+## Platform notes
+
+- **macOS:** the first capture asks for the Screen Recording permission in
+  System Settings → Privacy & Security. Restart Snapt after allowing it.
+- **Linux:** the tray icon uses the StatusNotifierItem protocol. KDE supports it out of
+  the box; on GNOME, install the AppIndicator extension. Text recognition uses Tesseract:
+  `sudo apt install tesseract-ocr tesseract-ocr-rus tesseract-ocr-ukr`.
+- **Wayland:** Snapt takes screenshots and gets its shortcut through the desktop portal
+  (xdg-desktop-portal). The first time, the desktop may ask you to allow screenshots and
+  to confirm the shortcut; you can change the key later in the desktop's keyboard
+  settings. Global shortcuts need a portal that has them, such as KDE Plasma 6 or
+  GNOME 48 and later. Elsewhere, bind `snapt --capture` to a key in the keyboard settings.
+- **Windows:** text recognition works for the languages added in Settings → Time & language
+  that include it.
+
 ## Building from source
 
 You need a recent stable [Rust toolchain](https://rustup.rs).
@@ -228,30 +238,15 @@ cargo packager --release
 They land in `target/packages`. Pushing a `v*` tag builds them for all platforms in CI
 and publishes a GitHub Release.
 
-## Platform notes
-
-- **macOS:** the first capture asks for the Screen Recording permission in
-  System Settings → Privacy & Security. Restart Snapt after allowing it.
-- **Linux:** the tray icon uses the StatusNotifierItem protocol. KDE supports it out of
-  the box; on GNOME, install the AppIndicator extension. Text recognition uses Tesseract:
-  `sudo apt install tesseract-ocr tesseract-ocr-rus tesseract-ocr-ukr`.
-- **Wayland:** Snapt takes screenshots and gets its shortcut through the desktop portal
-  (xdg-desktop-portal). The first time, the desktop may ask you to allow screenshots and
-  to confirm the shortcut; you can change the key later in the desktop's keyboard
-  settings. Global shortcuts need a portal that has them, such as KDE Plasma 6 or
-  GNOME 48 and later. Elsewhere, bind `snapt --capture` to a key in the keyboard settings.
-- **Windows:** text recognition works for the languages added in Settings → Time & language
-  that include it.
-
 ## Contributing
 
 Bug reports and ideas are welcome in [Issues](https://github.com/vkardin/snapt/issues).
 See [CONTRIBUTING.md](CONTRIBUTING.md) for how to build, test and send a pull request.
 
-## Support
+## Feedback and support
 
-Snapt is free and has no ads. If it saves you time, you can support development with crypto on the
-[website](https://vkardin.github.io/snapt/#donate).
+- Bugs and ideas: [GitHub Issues](https://github.com/vkardin/snapt/issues)
+- The program is free. If it helps you, you can support it on [Ko-fi](https://ko-fi.com/vkardin), [Donatello](https://donatello.to/vkardin) or [with crypto](https://vkardin.github.io/snapt/#donate). A star here helps too.
 
 ## License
 
@@ -261,19 +256,9 @@ Snapt bundles a subset of the [Inter](https://github.com/rsms/inter) typeface,
 licensed under the [SIL Open Font License](assets/fonts/OFL.txt).
 
 <!-- project-family:start -->
+## More programs
 
-[**vkardin / tools — all projects ↗**](https://vkardin.github.io/)
-## More tools by vkardin
+<p><a href="https://vkardin.github.io/video-glow/"><img align="top" width="33.33%" src="https://raw.githubusercontent.com/vkardin/vkardin/main/assets/readme/tile-video-glow-en.svg" alt="Video Glow: Soft light around the video, in the colours of the picture"></a><a href="https://vkardin.github.io/leveler/"><img align="top" width="33.33%" src="https://raw.githubusercontent.com/vkardin/vkardin/main/assets/readme/tile-leveler-en.svg" alt="Leveler: You hear the dialogue, explosions don’t blast"></a><a href="https://vkardin.github.io/video-drift/"><img align="top" width="33.33%" src="https://raw.githubusercontent.com/vkardin/vkardin/main/assets/readme/tile-video-drift-en.svg" alt="Video Drift: Video in a small window above everything else"></a><a href="https://vkardin.github.io/koly/"><img align="top" width="33.33%" src="https://raw.githubusercontent.com/vkardin/vkardin/main/assets/readme/tile-koly-en.svg" alt="Коли Є: When the power goes off, and when it is back"></a><a href="https://github.com/vkardin/porih"><img align="top" width="33.33%" src="https://raw.githubusercontent.com/vkardin/vkardin/main/assets/readme/tile-porih-en.svg" alt="Поріг: A courier’s route right to the door, with the intercom code"></a><a href="https://vkardin.github.io/blackoutmode/"><img align="top" width="33.33%" src="https://raw.githubusercontent.com/vkardin/vkardin/main/assets/readme/tile-blackoutmode-en.svg" alt="BlackoutMode: Your laptop lasts until the power is back"></a><a href="https://vkardin.github.io/tukk/"><img align="top" width="33.33%" src="https://raw.githubusercontent.com/vkardin/vkardin/main/assets/readme/tile-tukk-en.svg" alt="Tukk: Shake the phone, the flashlight is on"></a><a href="https://vkardin.github.io/klokko/"><img align="top" width="33.33%" src="https://raw.githubusercontent.com/vkardin/vkardin/main/assets/readme/tile-klokko-en.svg" alt="Klokko: A calm clock while your phone charges"></a><a href="https://vkardin.github.io/uni-homebot/"><img align="top" width="33.33%" src="https://raw.githubusercontent.com/vkardin/vkardin/main/assets/readme/tile-uni-homebot-en.svg" alt="UNI: Your home server answers in Telegram"></a></p>
 
-| Project | Description |
-| --- | --- |
-| **[Video Glow](https://vkardin.github.io/video-glow/)** | Ambient light around web videos. Soft glow, LED strips and room colour. [GitHub](https://github.com/vkardin/video-glow) |
-| **[Leveler](https://vkardin.github.io/leveler/)** | Even loudness, clearer dialogue, an equalizer and playback speed controls. [GitHub](https://github.com/vkardin/leveler) |
-| **[Video Drift](https://vkardin.github.io/video-drift/)** | Floating video with subtitles, saved playback positions and timestamped notes. [GitHub](https://github.com/vkardin/video-drift) |
-| **[Коли Є](https://vkardin.github.io/koly/)** | Power outage schedules for every region of Ukraine: status now, a countdown, today and tomorrow. Windows widget. [GitHub](https://github.com/vkardin/koly) |
-| **[BlackoutMode](https://vkardin.github.io/blackoutmode/)** | Keeps a laptop alive through power outages: cuts the draw, counts the time left on battery and power bank. Windows. [GitHub](https://github.com/vkardin/blackoutmode) |
-| **[Tukk](https://vkardin.github.io/tukk/)** | Phone gestures for everyday actions: shake for the flashlight, flip for silence. Android. [GitHub](https://github.com/vkardin/tukk) |
-| **[UNI](https://vkardin.github.io/uni-homebot/)** | Your home server in Telegram: apps, monitoring, notifications and a Mini App. [GitHub](https://github.com/vkardin/uni-homebot) |
-
-[github.com/vkardin](https://github.com/vkardin) · Independent tools · open source
+<p align="center"><a href="https://vkardin.github.io/">All programs</a> · <a href="https://github.com/vkardin">github.com/vkardin</a></p>
 <!-- project-family:end -->
