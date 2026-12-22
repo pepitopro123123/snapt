@@ -172,7 +172,7 @@ cargo packager --release
 
 [MIT](LICENSE) © vkardin
 
-В Snapt встроена часть шрифта [Inter](https://github.com/rsms/inter) по лицензии [SIL Open Font License](assets/fonts/OFL.txt).
+В Snapt встроены части шрифтов [Onest](assets/fonts/OFL-Onest.txt) и [Geologica](assets/fonts/OFL-Geologica.txt) по лицензии SIL Open Font License.
 
 <!-- project-family:start -->
 ## Другие программы

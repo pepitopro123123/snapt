@@ -268,37 +268,37 @@ struct Palette {
 const DARK: Palette = Palette {
     bg: crate::paint::UI_BG,
     side: crate::paint::UI_CARD,
-    line: 0x27272C,
+    line: 0x4A3F83,
     control: crate::paint::UI_CONTROL,
     control_hover: crate::paint::UI_CONTROL_HOVER,
-    track: 0x2A2A2E,
+    track: 0x5A508E,
     text: crate::paint::UI_TEXT,
     muted: crate::paint::UI_MUTED,
-    accent: 0xF3F2EF,
-    accent_hover: 0xD7D6D2,
-    on_accent: 0x0A0A0B,
-    accent_text: crate::paint::UI_TEXT,
-    link_hover: 0xB09BFF,
-    pill: 0x26232F,
-    error: 0xF87171,
+    accent: 0xFFFFFF,
+    accent_hover: 0xDDD7F7,
+    on_accent: crate::paint::UI_BG,
+    accent_text: 0xFFFFFF,
+    link_hover: 0xCBBEFF,
+    pill: 0x40347B,
+    error: 0xFFA3A3,
 };
 
 const LIGHT: Palette = Palette {
-    bg: 0xF6F6F3,
-    side: 0xFFFFFF,
-    line: 0xDFDFDA,
-    control: 0xEFEFEC,
-    control_hover: 0xE2E2DF,
-    track: 0xD5D5D0,
-    text: 0x16161A,
-    muted: 0x62626D,
-    accent: 0x16161A,
-    accent_hover: 0x343438,
+    bg: 0xF8F7FF,
+    side: 0xECE8FB,
+    line: 0xD9D3F0,
+    control: 0xE6E0FA,
+    control_hover: 0xD9D1F5,
+    track: 0xBDB2E6,
+    text: crate::paint::UI_BG,
+    muted: 0x5F5591,
+    accent: crate::paint::UI_BG,
+    accent_hover: 0x43348F,
     on_accent: 0xFFFFFF,
-    accent_text: 0x16161A,
-    link_hover: 0x6F52AE,
-    pill: 0xE9E4F2,
-    error: 0xDC2626,
+    accent_text: crate::paint::UI_BG,
+    link_hover: 0x6B4DFF,
+    pill: 0xE0D9FA,
+    error: 0xB3261E,
 };
 
 /// Everything a frame shows besides the settings themselves.
@@ -929,7 +929,7 @@ fn build(ui: &mut Ui, settings: &Settings, update: &UpdateStatus, view: &View) -
     } else {
         (t(T::SearchSettings), "")
     };
-    ui.label(title, LEFT, 20.0, 19.0, p.text);
+    ui.title(title, LEFT, 14.0, 27.0, p.text);
     let subtitle = elide_end(subtitle, 12.0, RIGHT - LEFT);
     ui.label(&subtitle, LEFT, 48.0, 12.0, p.muted);
     if view.scroll > 0.0 {
@@ -1008,7 +1008,7 @@ fn sidebar(ui: &mut Ui, view: &View, browsing: bool) {
         p.line,
     );
     ui.logo(18.0, 16.0, 26.0);
-    ui.label("Snapt", 52.0, 20.0, 17.0, p.text);
+    ui.title("Snapt", 52.0, 17.0, 21.0, p.text);
 
     // Search
     let (x, y, w) = (14.0, 56.0, SIDEBAR - 28.0);
@@ -1058,15 +1058,12 @@ fn sidebar(ui: &mut Ui, view: &View, browsing: bool) {
         let selected = browsing && view.section == s;
         let hovered = ui.hit(Id::Section(s), 10.0, y, SIDEBAR - 20.0, 34.0);
         if selected {
-            ui.fill(
-                SkRect::from_xywh(10.0, y, SIDEBAR - 20.0, 34.0),
-                8.0,
-                p.pill,
-            );
+            // The section on screen is framed the way a selection is.
+            ui.frame(12.0, y + 1.0, SIDEBAR - 25.0, 32.0);
         } else if hovered {
             ui.fill(
-                SkRect::from_xywh(10.0, y, SIDEBAR - 20.0, 34.0),
-                8.0,
+                SkRect::from_xywh(12.0, y + 1.0, SIDEBAR - 25.0, 32.0),
+                4.0,
                 p.control,
             );
         }
@@ -1522,7 +1519,7 @@ fn about(page: &mut Page, settings: &Settings, update: &UpdateStatus) {
     if !page.searching() {
         let y = page.y + 6.0;
         page.ui.logo(LEFT, y, 52.0);
-        page.ui.label("Snapt", LEFT + 68.0, y + 4.0, 20.0, p.text);
+        page.ui.title("Snapt", LEFT + 68.0, y, 28.0, p.text);
         page.ui
             .label(&version, LEFT + 68.0, y + 32.0, 12.0, p.muted);
         page.y = y + 70.0;
@@ -1597,15 +1594,14 @@ fn about(page: &mut Page, settings: &Settings, update: &UpdateStatus) {
         if !page.matches(&[name, about]) {
             continue;
         }
-        let y = page.y + 4.0;
-        let hovered = page.ui.hit(Id::Link(url), LEFT, y, RIGHT - LEFT, 54.0);
-        let color = if hovered { p.control_hover } else { p.control };
-        page.ui
-            .fill(SkRect::from_xywh(LEFT, y, RIGHT - LEFT, 54.0), 10.0, color);
-        page.ui.label(name, LEFT + 14.0, y + 10.0, 13.0, p.text);
-        let about = elide_end(about, 12.0, RIGHT - LEFT - 28.0);
-        page.ui.label(&about, LEFT + 14.0, y + 30.0, 12.0, p.muted);
-        page.y = y + 62.0;
+        let y = page.y;
+        let hovered = page.ui.hit(Id::Link(url), LEFT, y, RIGHT - LEFT, 52.0);
+        let ink = if hovered { p.link_hover } else { p.text };
+        page.ui.label(name, LEFT, y + 9.0, 13.0, ink);
+        let about = elide_end(about, 12.0, RIGHT - LEFT);
+        page.ui.label(&about, LEFT, y + 28.0, 12.0, p.muted);
+        page.ui.divider(y + 52.0);
+        page.y = y + 53.0;
     }
 }
 
@@ -1675,7 +1671,7 @@ impl<'u, 'a> Page<'u, 'a> {
             self.heading_drawn = true;
             let p = self.ui.p;
             self.ui
-                .label(section.title(), LEFT, self.y + 14.0, 12.0, p.accent_text);
+                .title(section.title(), LEFT, self.y + 8.0, 18.0, p.text);
             self.y += 36.0;
         }
         true
@@ -1692,9 +1688,8 @@ impl<'u, 'a> Page<'u, 'a> {
             self.y += 14.0;
         }
         self.started = true;
-        self.ui
-            .label(&title.to_uppercase(), LEFT, self.y + 8.0, 11.0, p.muted);
-        self.y += 28.0;
+        self.ui.title(title, LEFT, self.y + 4.0, 18.0, p.text);
+        self.y += 30.0;
     }
 
     /// Starts a row: draws its label and hint, moves past it, and returns its top.
@@ -1924,6 +1919,29 @@ impl<'a> Ui<'a> {
         font::draw(self.pixmap, text, x * s, y * s, size * s, color, 1.0);
     }
 
+    fn title(&mut self, text: &str, x: f32, y: f32, size: f32, color: u32) {
+        let s = self.scale;
+        font::draw_title(self.pixmap, text, x * s, y * s, size * s, color);
+    }
+
+    /// The frame of a selection: a thin line with grips, as on the screen.
+    fn frame(&mut self, x: f32, y: f32, w: f32, h: f32) {
+        let color = self.p.accent;
+        for r in [
+            SkRect::from_xywh(x, y, w, 1.0),
+            SkRect::from_xywh(x, y + h - 1.0, w, 1.0),
+            SkRect::from_xywh(x, y, 1.0, h),
+            SkRect::from_xywh(x + w - 1.0, y, 1.0, h),
+        ] {
+            self.fill(r, 0.0, color);
+        }
+        for gx in [x, x + (w - 1.0) / 2.0, x + w - 1.0] {
+            for gy in [y, y + h - 1.0] {
+                self.fill(SkRect::from_xywh(gx - 2.0, gy - 2.0, 5.0, 5.0), 0.0, color);
+            }
+        }
+    }
+
     /// Text broken into lines that fit `width`; returns how tall it is.
     fn wrapped(&mut self, text: &str, x: f32, y: f32, width: f32, size: f32, color: u32) -> f32 {
         let lines = wrap(text, size, width);
@@ -2055,13 +2073,14 @@ impl<'a> Ui<'a> {
                 p.line_to(11.0, 9.6);
             }
             Section::Features => {
-                // A sparkle.
-                p.move_to(8.0, 1.5);
-                p.cubic_to(8.6, 5.6, 10.4, 7.4, 14.5, 8.0);
-                p.cubic_to(10.4, 8.6, 8.6, 10.4, 8.0, 14.5);
-                p.cubic_to(7.4, 10.4, 5.6, 8.6, 1.5, 8.0);
-                p.cubic_to(5.6, 7.4, 7.4, 5.6, 8.0, 1.5);
-                p.close();
+                // Three tools and room for one more.
+                for (kx, ky) in [(2.0, 2.0), (9.0, 2.0), (2.0, 9.0)] {
+                    p.push_rect(SkRect::from_xywh(kx, ky, 5.0, 5.0).unwrap());
+                }
+                p.move_to(11.5, 9.0);
+                p.line_to(11.5, 14.0);
+                p.move_to(9.0, 11.5);
+                p.line_to(14.0, 11.5);
             }
             Section::Editor => return self.tool_icon(Button::Tool(Tool::Pen), x, y, 16.0, ink),
             Section::System => {
@@ -2112,7 +2131,7 @@ impl<'a> Ui<'a> {
             p.control
         };
         // Square inner edges by overdrawing rounded pieces from the neighbors' side.
-        self.fill(SkRect::from_xywh(x, y, w, H), 7.0, color);
+        self.fill(SkRect::from_xywh(x, y, w, H), 6.0, color);
         if !first {
             self.fill(SkRect::from_xywh(x, y, 8.0, H), 0.0, color);
         }
@@ -2133,7 +2152,7 @@ impl<'a> Ui<'a> {
         } else {
             p.control
         };
-        self.fill(SkRect::from_xywh(x, y, w, H), 7.0, color);
+        self.fill(SkRect::from_xywh(x, y, w, H), 6.0, color);
         self.label(text, x + 10.0, y + 7.0, 12.0, p.text);
         let (cx, cy) = (x + w - 16.0, y + H / 2.0);
         let mut path = PathBuilder::new();
@@ -2159,7 +2178,7 @@ impl<'a> Ui<'a> {
         } else {
             p.control
         };
-        self.fill(SkRect::from_xywh(x, y, w, H), 7.0, color);
+        self.fill(SkRect::from_xywh(x, y, w, H), 6.0, color);
         let tw = font::measure(text, 12.0).0;
         let ink = if active { p.muted } else { p.text };
         self.label(text, x + (w - tw) / 2.0, y + 7.0, 12.0, ink);
@@ -2170,7 +2189,7 @@ impl<'a> Ui<'a> {
         let p = self.p;
         let hovered = self.hit(id, x, y, w, H);
         let color = if hovered { p.control_hover } else { p.control };
-        self.fill(SkRect::from_xywh(x, y, w, H), 7.0, color);
+        self.fill(SkRect::from_xywh(x, y, w, H), 6.0, color);
         self.label(text, x + 10.0, y + 7.0, 12.0, p.muted);
     }
 
@@ -2190,7 +2209,7 @@ impl<'a> Ui<'a> {
         } else {
             p.control
         };
-        self.fill(SkRect::from_xywh(x, y, w, H), 7.0, color);
+        self.fill(SkRect::from_xywh(x, y, w, H), 6.0, color);
         let shown = elide_start(text, 12.0, w - 22.0);
         self.label(&shown, x + 10.0, y + 7.0, 12.0, p.text);
         if focused {
@@ -2209,7 +2228,7 @@ impl<'a> Ui<'a> {
             (false, false) => p.control,
             (false, true) => p.control_hover,
         };
-        self.fill(SkRect::from_xywh(x, y, w, H), H / 2.0, color);
+        self.fill(SkRect::from_xywh(x, y, w, H), 6.0, color);
         let ink = if primary { p.on_accent } else { p.text };
         self.label(text, x + (w - tw) / 2.0, y + 7.0, 12.0, ink);
     }
@@ -2241,24 +2260,16 @@ impl<'a> Ui<'a> {
     ) {
         let p = self.p;
         let hovered = self.hit(id, x, y, w, h);
-        if on {
-            self.fill(SkRect::from_xywh(x, y, w, h), 10.0, p.accent);
-            self.fill(
-                SkRect::from_xywh(x + 1.5, y + 1.5, w - 3.0, h - 3.0),
-                9.0,
-                p.pill,
-            );
-        } else {
-            let color = if hovered { p.control_hover } else { p.control };
-            self.fill(SkRect::from_xywh(x, y, w, h), 10.0, color);
-        }
-        if on && hovered {
-            self.fill(
-                SkRect::from_xywh(x + 1.5, y + 1.5, w - 3.0, h - 3.0),
-                9.0,
-                p.control_hover,
-            );
-        }
+        // A tool that is on is a filled key, one that is off only an outline.
+        let inner = SkRect::from_xywh(x + 1.0, y + 1.0, w - 2.0, h - 2.0);
+        let (edge, fill) = match (on, hovered) {
+            (true, false) => (p.control, p.control),
+            (true, true) => (p.control_hover, p.control_hover),
+            (false, false) => (p.line, p.bg),
+            (false, true) => (p.muted, p.bg),
+        };
+        self.fill(SkRect::from_xywh(x, y, w, h), 8.0, edge);
+        self.fill(inner, 7.0, fill);
         let ink = if on { p.accent_text } else { p.muted };
         self.tool_icon(button, x + (w - 20.0) / 2.0, y + 14.0, 20.0, ink);
         let name = elide_end(name, 12.0, w - 12.0);

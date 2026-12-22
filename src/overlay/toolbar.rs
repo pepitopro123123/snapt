@@ -6,11 +6,11 @@ use tiny_skia::{
 };
 
 use super::annotate::{Tool, rgb};
-use super::render::{self, ACCENT};
+use super::render;
 use super::selection::{Point, Rect};
 use crate::font;
 use crate::i18n::{T, t};
-use crate::paint::fill_round;
+use crate::paint::{UI_BG, UI_CONTROL_HOVER, UI_MUTED, UI_TEXT, fill_round};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Button {
@@ -362,8 +362,8 @@ impl Toolbar {
                     ..*panel
                 }),
                 7.0 * s,
-                0x202024,
-                0.96,
+                UI_BG,
+                0.97,
             );
 
             if n == 2 {
@@ -372,7 +372,7 @@ impl Toolbar {
                     let selected = c == look.color;
                     let hovered = look.hover == Some(Target::Swatch(c));
                     if selected || hovered {
-                        let ring = if selected { 0xFFFFFF } else { 0x70707A };
+                        let ring = if selected { 0xFFFFFF } else { UI_MUTED };
                         fill_round(&mut pixmap, inset(local(r), 1.0 * s), 6.0 * s, ring, 1.0);
                     }
                     fill_round(&mut pixmap, inset(inner, 0.5 * s), 4.0 * s, c, 1.0);
@@ -383,8 +383,12 @@ impl Toolbar {
                 if let Some(&(b, r)) = self.buttons.iter().find(|(b, _)| *b == Button::Eyedropper) {
                     let hovered = look.hover == Some(Target::Button(b));
                     if look.picking || hovered {
-                        let bg = if look.picking { ACCENT } else { 0x3A3A42 };
-                        fill_round(&mut pixmap, inset(local(r), 1.5 * s), 5.0 * s, bg, 1.0);
+                        let bg = if look.picking {
+                            UI_TEXT
+                        } else {
+                            UI_CONTROL_HOVER
+                        };
+                        fill_round(&mut pixmap, inset(local(r), 1.5 * s), 4.0 * s, bg, 1.0);
                     }
                     if let Some(at) = local(r) {
                         let size = 16.0 * s;
@@ -392,7 +396,7 @@ impl Toolbar {
                             at.x() + (at.width() - size) / 2.0,
                             at.y() + (at.height() - size) / 2.0,
                         );
-                        icon(&mut pixmap, b, look, transform);
+                        icon(&mut pixmap, b, look, look.picking, transform);
                         // The current color as text, to read or retype elsewhere.
                         let hex = hex(look.color);
                         let size = 12.0 * s;
@@ -401,12 +405,12 @@ impl Toolbar {
                         let ty = at.y() + (at.height() - th) / 2.0;
                         let dot = SkRect::from_xywh(
                             tx,
-                            at.y() + at.height() / 2.0 - 5.0 * s,
+                            at.y() + at.height() / 2.0 - 4.0 * s,
                             10.0 * s,
                             10.0 * s,
                         );
                         fill_round(&mut pixmap, dot, 3.0 * s, look.color, 1.0);
-                        font::draw(&mut pixmap, &hex, tx + 16.0 * s, ty, size, 0xD4D4D8, 1.0);
+                        font::draw(&mut pixmap, &hex, tx + 16.0 * s, ty, size, UI_TEXT, 1.0);
                     }
                 }
             } else {
@@ -415,13 +419,13 @@ impl Toolbar {
                         || (b == Button::Crop && look.cropping);
                     let hovered = look.hover == Some(Target::Button(b));
                     if active {
-                        fill_round(&mut pixmap, inset(local(r), 1.5 * s), 5.0 * s, ACCENT, 1.0);
+                        fill_round(&mut pixmap, inset(local(r), 1.5 * s), 4.0 * s, UI_TEXT, 1.0);
                     } else if hovered {
                         fill_round(
                             &mut pixmap,
                             inset(local(r), 1.5 * s),
-                            5.0 * s,
-                            0x3A3A42,
+                            4.0 * s,
+                            UI_CONTROL_HOVER,
                             1.0,
                         );
                     }
@@ -432,7 +436,7 @@ impl Toolbar {
                         at.x() + (at.width() - size) / 2.0,
                         at.y() + (at.height() - size) / 2.0,
                     );
-                    icon(&mut pixmap, b, look, transform);
+                    icon(&mut pixmap, b, look, active, transform);
                 }
             }
             let at = render::blend_pixmap(buf, width, &pixmap, panel.x, panel.y);
@@ -482,8 +486,8 @@ impl Toolbar {
         fill_round(
             &mut pixmap,
             SkRect::from_xywh(0.0, 0.0, w as f32, h as f32),
-            5.0 * s,
-            0x111113,
+            4.0 * s,
+            UI_BG,
             0.94,
         );
         font::draw(&mut pixmap, &text, pad_x, pad_y, size, 0xFFFFFF, 1.0);
@@ -501,8 +505,10 @@ fn inset(r: Option<SkRect>, by: f32) -> Option<SkRect> {
 }
 
 /// Draws a button's icon on a 16 × 16 grid mapped through `transform`.
-fn icon(pixmap: &mut Pixmap, button: Button, look: &Look, transform: Transform) {
-    draw_icon(pixmap, button, 0xF4F4F6, look.color, look.fill, transform);
+fn icon(pixmap: &mut Pixmap, button: Button, look: &Look, active: bool, transform: Transform) {
+    // Violet on the pale square of the tool in use, pale on the rest.
+    let ink = if active { UI_BG } else { UI_TEXT };
+    draw_icon(pixmap, button, ink, look.color, look.fill, transform);
 }
 
 /// Draws `button`'s icon in `ink`, on a 16 × 16 grid mapped through
@@ -893,7 +899,7 @@ mod tests {
         let tools = bar.panels[0];
         let middle = buf[((tools.y + tools.h / 2) * 600 + tools.x + 2) as usize];
         assert!(
-            middle & 0xFF < 0x40,
+            (middle >> 8) & 0xFF < 0x40,
             "the panel background is dark, got {middle:06X}"
         );
     }

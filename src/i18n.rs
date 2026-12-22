@@ -773,9 +773,9 @@ pub fn tr(lang: Lang, key: T) -> &'static str {
         (ScrollHint, En) => "Scroll down. Enter or click: done",
         (ScrollHint, Ru) => "Прокручивайте вниз. Enter или клик: готово",
         (ScrollHint, Uk) => "Прокручуйте вниз. Enter або клік: готово",
-        (ScrollHeight, En) => "{} px so far · Esc cancels",
-        (ScrollHeight, Ru) => "Уже {} px · Esc отменяет",
-        (ScrollHeight, Uk) => "Уже {} px · Esc скасовує",
+        (ScrollHeight, En) => "{} px so far, Esc cancels",
+        (ScrollHeight, Ru) => "Уже {} px, Esc отменяет",
+        (ScrollHeight, Uk) => "Уже {} px, Esc скасовує",
         (ScrollPage, En) => "Scrolling screenshot of a page",
         (ScrollPage, Ru) => "Скриншот страницы с прокруткой",
         (ScrollPage, Uk) => "Знімок сторінки з прокручуванням",
@@ -791,9 +791,9 @@ pub fn tr(lang: Lang, key: T) -> &'static str {
         (ScrollAuto, En) => "Scrolling the page. Enter or click: done",
         (ScrollAuto, Ru) => "Листаю страницу. Enter или клик: готово",
         (ScrollAuto, Uk) => "Гортаю сторінку. Enter або клік: готово",
-        (ScrollAutoHeight, En) => "{} px · move the mouse to scroll by hand",
-        (ScrollAutoHeight, Ru) => "{} px · двиньте мышь, чтобы листать самому",
-        (ScrollAutoHeight, Uk) => "{} px · рухніть мишею, щоб гортати самому",
+        (ScrollAutoHeight, En) => "{} px, move the mouse to scroll by hand",
+        (ScrollAutoHeight, Ru) => "{} px, двиньте мышь, чтобы листать самому",
+        (ScrollAutoHeight, Uk) => "{} px, рухніть мишею, щоб гортати самому",
         (ScrollLost, En) => "Too fast: scroll back up a little",
         (ScrollLost, Ru) => "Слишком быстро: верните чуть выше",
         (ScrollLost, Uk) => "Занадто швидко: поверніть трохи вище",
@@ -806,9 +806,9 @@ pub fn tr(lang: Lang, key: T) -> &'static str {
         (RecordHint, En) => "Recording. Enter or click: stop",
         (RecordHint, Ru) => "Идёт запись. Enter или клик: стоп",
         (RecordHint, Uk) => "Іде запис. Enter або клік: стоп",
-        (RecordTime, En) => "{} · Esc cancels",
-        (RecordTime, Ru) => "{} · Esc отменяет",
-        (RecordTime, Uk) => "{} · Esc скасовує",
+        (RecordTime, En) => "{}, Esc cancels",
+        (RecordTime, Ru) => "{}, Esc отменяет",
+        (RecordTime, Uk) => "{}, Esc скасовує",
         (RecordTitle, En) => "Save recording",
         (RecordTitle, Ru) => "Сохранить запись",
         (RecordTitle, Uk) => "Зберегти запис",
@@ -873,7 +873,7 @@ mod tests {
 
     #[test]
     fn the_bundled_font_covers_every_translation() {
-        // Inter's subset holds Latin and Cyrillic; a glyph outside it would draw as a box.
+        // The bundled fonts hold Latin and Cyrillic; a glyph outside it would draw as a box.
         for lang in Lang::ALL {
             for key in [
                 T::Search,

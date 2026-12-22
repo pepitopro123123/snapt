@@ -1,4 +1,5 @@
-//! The one font Snapt draws with: a Latin and Cyrillic subset of Inter SemiBold.
+//! The fonts Snapt draws with: Onest SemiBold for everything and Geologica Bold for titles,
+//! both cut down to Latin and Cyrillic.
 //!
 //! Text is laid out line by line and rasterized straight into a `tiny_skia`
 //! pixmap, which keeps text rendering free of any system font dependency.
@@ -8,11 +9,23 @@ use std::sync::OnceLock;
 use ab_glyph::{Font, FontRef, PxScale, ScaleFont, point};
 use tiny_skia::Pixmap;
 
-static DATA: &[u8] = include_bytes!("../assets/fonts/Inter-SemiBold.otf");
+static TEXT: &[u8] = include_bytes!("../assets/fonts/Onest-SemiBold.ttf");
+static TITLE: &[u8] = include_bytes!("../assets/fonts/Geologica-Bold.ttf");
 
-fn font() -> &'static FontRef<'static> {
-    static FONT: OnceLock<FontRef<'static>> = OnceLock::new();
-    FONT.get_or_init(|| FontRef::try_from_slice(DATA).expect("the bundled font is valid"))
+type Face = FontRef<'static>;
+
+/// `PxScale` is the height from ascent to descent, which is generous in both fonts:
+/// letters come out as large as `size` promises only with this.
+const GROW: f32 = 1.07;
+
+fn font() -> &'static Face {
+    static FONT: OnceLock<Face> = OnceLock::new();
+    FONT.get_or_init(|| FontRef::try_from_slice(TEXT).expect("the bundled font is valid"))
+}
+
+fn title_font() -> &'static Face {
+    static FONT: OnceLock<Face> = OnceLock::new();
+    FONT.get_or_init(|| FontRef::try_from_slice(TITLE).expect("the bundled font is valid"))
 }
 
 /// Whether the bundled font can draw `c`.
@@ -23,13 +36,13 @@ pub fn has_glyph(c: char) -> bool {
 
 /// The height of one line of text at `size` pixels.
 pub fn line_height(size: f32) -> f32 {
-    let f = font().as_scaled(PxScale::from(size));
+    let f = font().as_scaled(PxScale::from(size * GROW));
     f.height() + f.line_gap()
 }
 
 /// The width and height of `text`, which may span several lines.
 pub fn measure(text: &str, size: f32) -> (f32, f32) {
-    let f = font().as_scaled(PxScale::from(size));
+    let f = font().as_scaled(PxScale::from(size * GROW));
     let width = text
         .split('\n')
         .map(|line| line_width(&f, line))
@@ -40,7 +53,7 @@ pub fn measure(text: &str, size: f32) -> (f32, f32) {
 
 /// The x offset of the end of `text`'s last line, for placing a caret.
 pub fn last_line_width(text: &str, size: f32) -> f32 {
-    let f = font().as_scaled(PxScale::from(size));
+    let f = font().as_scaled(PxScale::from(size * GROW));
     line_width(&f, text.rsplit('\n').next().unwrap_or(""))
 }
 
@@ -60,12 +73,30 @@ fn line_width(f: &impl ScaleFont<&'static FontRef<'static>>, line: &str) -> f32 
 
 /// Draws `text` with its top-left corner at (`x`, `y`) in straight RGB `color` at `opacity`.
 pub fn draw(pixmap: &mut Pixmap, text: &str, x: f32, y: f32, size: f32, color: u32, opacity: f32) {
-    let f = font().as_scaled(PxScale::from(size));
+    draw_with(font(), pixmap, text, (x, y), size, color, opacity);
+}
+
+/// The same in the title font.
+#[allow(dead_code)] // the browser extension's editor has no titles
+pub fn draw_title(pixmap: &mut Pixmap, text: &str, x: f32, y: f32, size: f32, color: u32) {
+    draw_with(title_font(), pixmap, text, (x, y), size, color, 1.0);
+}
+
+fn draw_with(
+    face: &'static Face,
+    pixmap: &mut Pixmap,
+    text: &str,
+    (x, y): (f32, f32),
+    size: f32,
+    color: u32,
+    opacity: f32,
+) {
+    let f = face.as_scaled(PxScale::from(size * GROW));
     let (w, h) = (pixmap.width() as i32, pixmap.height() as i32);
     let rgb = [(color >> 16) as u8, (color >> 8) as u8, color as u8];
     let data = pixmap.data_mut();
     for (n, line) in text.split('\n').enumerate() {
-        let baseline = y + f.ascent() + n as f32 * line_height(size);
+        let baseline = y + f.ascent() + n as f32 * (f.height() + f.line_gap());
         let mut cx = x;
         let mut previous = None;
         for c in line.chars() {
@@ -74,9 +105,9 @@ pub fn draw(pixmap: &mut Pixmap, text: &str, x: f32, y: f32, size: f32, color: u
                 cx += f.kern(p, id);
             }
             previous = Some(id);
-            let glyph = id.with_scale_and_position(size, point(cx, baseline));
+            let glyph = id.with_scale_and_position(size * GROW, point(cx, baseline));
             cx += f.h_advance(id);
-            let Some(outlined) = font().outline_glyph(glyph) else {
+            let Some(outlined) = face.outline_glyph(glyph) else {
                 continue;
             };
             let bounds = outlined.px_bounds();

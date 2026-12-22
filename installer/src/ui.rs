@@ -25,10 +25,10 @@ const CONTROL_HOVER: u32 = paint::UI_CONTROL_HOVER;
 const TEXT: u32 = paint::UI_TEXT;
 const MUTED: u32 = paint::UI_MUTED;
 const ACCENT: u32 = paint::UI_TEXT;
-const ACCENT_HOVER: u32 = 0xD7D6D2;
+const ACCENT_HOVER: u32 = 0xDDD7F7;
 const DANGER: u32 = 0xDC2626;
 const DANGER_HOVER: u32 = 0xEF4444;
-const ERROR: u32 = 0xF87171;
+const ERROR: u32 = 0xFFA3A3;
 
 pub const LEVELER_URL: &str = "https://vkardin.github.io/leveler/";
 pub const VIDEO_GLOW_URL: &str = "https://vkardin.github.io/video-glow/";
@@ -108,7 +108,7 @@ pub fn draw(pixmap: &mut Pixmap, scale: f32, view: &View, uninstall: bool) -> Ve
     match view.page {
         Page::Welcome => {
             ui.logo(Logo::Snapt, MARGIN, 30.0, 56.0);
-            ui.label("Snapt", 98.0, 32.0, 26.0, TEXT);
+            ui.title("Snapt", 98.0, 26.0, 34.0, TEXT);
             ui.label(
                 &format!("{} {}", t.version, view.version),
                 99.0,
@@ -267,6 +267,11 @@ impl Ui<'_> {
         font::draw(self.pixmap, text, x * s, y * s, size * s, color, 1.0);
     }
 
+    fn title(&mut self, text: &str, x: f32, y: f32, size: f32, color: u32) {
+        let s = self.scale;
+        font::draw_title(self.pixmap, text, x * s, y * s, size * s, color);
+    }
+
     /// Text broken into lines that fit `width`; returns the y below it.
     fn wrapped(&mut self, text: &str, x: f32, y: f32, width: f32, size: f32, color: u32) -> f32 {
         let mut line = String::new();
@@ -306,9 +311,9 @@ impl Ui<'_> {
     fn header(&mut self, title: &str, hint: &str, hint_color: u32) {
         self.logo(Logo::Snapt, MARGIN, 26.0, 40.0);
         if hint.is_empty() {
-            self.label(title, 80.0, 35.0, 17.0, TEXT);
+            self.title(title, 80.0, 32.0, 22.0, TEXT);
         } else {
-            self.label(title, 80.0, 25.0, 17.0, TEXT);
+            self.title(title, 80.0, 21.0, 22.0, TEXT);
             self.label(hint, 80.0, 50.0, 12.0, hint_color);
         }
     }
@@ -363,7 +368,7 @@ impl Ui<'_> {
             (CONTROL, true) => CONTROL_HOVER,
             (c, _) => c,
         };
-        self.fill(x, y, w, BUTTON_H, BUTTON_H / 2.0, color);
+        self.fill(x, y, w, BUTTON_H, 8.0, color);
         let ink = if color == ACCENT || color == ACCENT_HOVER {
             BG
         } else {
@@ -377,7 +382,7 @@ impl Ui<'_> {
     fn card(&mut self, id: Id, logo: Logo, name: &str, kind: &str, about: &str, x: f32, w: f32) {
         let (y, h) = (142.0, 120.0);
         let hovered = self.hit(id, x, y, w, h);
-        self.fill(x, y, w, h, 16.0, if hovered { CARD_HOVER } else { CARD });
+        self.fill(x, y, w, h, 8.0, if hovered { CARD_HOVER } else { CARD });
         self.logo(logo, x + 14.0, y + 14.0, 34.0);
         self.label(name, x + 58.0, y + 14.0, 14.0, TEXT);
         self.label(kind, x + 58.0, y + 33.0, 10.5, MUTED);

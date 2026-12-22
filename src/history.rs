@@ -29,14 +29,14 @@ pub struct Entry {
 }
 
 impl Entry {
-    /// `14:05:32 · 800 × 600`, with the date in front when it was not today.
+    /// `14:05:32, 800 × 600`, with the date in front when it was not today.
     pub fn label(&self, now: DateTime<Local>) -> String {
         let time = if self.time.date_naive() == now.date_naive() {
             self.time.format("%H:%M:%S")
         } else {
             self.time.format("%d.%m %H:%M")
         };
-        format!("{time}  ·  {} × {}", self.width, self.height)
+        format!("{time}, {} × {}", self.width, self.height)
     }
 }
 
@@ -257,9 +257,9 @@ mod tests {
             width: 800,
             height: 600,
         };
-        assert_eq!(entry.label(now), "09:05:02  ·  800 × 600");
+        assert_eq!(entry.label(now), "09:05:02, 800 × 600");
         entry.time = Local.with_ymd_and_hms(2026, 10, 24, 9, 5, 2).unwrap();
-        assert_eq!(entry.label(now), "24.10 09:05  ·  800 × 600");
+        assert_eq!(entry.label(now), "24.10 09:05, 800 × 600");
     }
 
     #[test]

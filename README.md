@@ -253,8 +253,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for how to build, test and send a pull re
 
 [MIT](LICENSE) © vkardin
 
-Snapt bundles a subset of the [Inter](https://github.com/rsms/inter) typeface,
-licensed under the [SIL Open Font License](assets/fonts/OFL.txt).
+Snapt bundles subsets of the [Onest](assets/fonts/OFL-Onest.txt) and [Geologica](assets/fonts/OFL-Geologica.txt) typefaces,
+licensed under the SIL Open Font License.
 
 <!-- project-family:start -->
 ## More programs

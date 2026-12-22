@@ -6,7 +6,8 @@ use tiny_skia::{Pixmap, Rect as SkRect};
 use super::selection::{Handle, Rect};
 use crate::font;
 
-pub const ACCENT: u32 = crate::paint::FOCUS_ACCENT;
+/// Violet strong enough to read on any screenshot.
+pub const ACCENT: u32 = 0x6B4DFF;
 const WHITE: u32 = 0xFFFFFF;
 /// How much of the original brightness is kept outside the selection.
 const DIM: u32 = 115; // out of 255
@@ -212,7 +213,7 @@ fn draw_label(buf: &mut [u32], width: i32, rect: Rect, label: &str, scale: f64) 
     let y = if above >= 0 { above } else { rect.y + gap };
     let mut pixmap = Pixmap::new(w as u32, h as u32)?;
     let bg = SkRect::from_xywh(0.0, 0.0, w as f32, h as f32);
-    crate::paint::fill_round(&mut pixmap, bg, 5.0 * s, 0x111113, 0.85);
+    crate::paint::fill_round(&mut pixmap, bg, 4.0 * s, crate::paint::UI_BG, 0.95);
     font::draw(&mut pixmap, label, pad_x, pad_y, size, WHITE, 1.0);
     blend_pixmap(buf, width, &pixmap, x, y)
 }

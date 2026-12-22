@@ -273,7 +273,7 @@ impl Scroll {
             &mut pixmap,
             SkRect::from_xywh(0.0, 0.0, size.width as f32, size.height as f32),
             0.0,
-            0x1C1C21,
+            crate::paint::UI_BG,
             1.0,
         );
         let height = self.shared.height.load(Ordering::Relaxed);
@@ -300,7 +300,7 @@ impl Scroll {
             12.0 * s,
             9.0 * s,
             13.0 * s,
-            0xF4F4F6,
+            crate::paint::UI_TEXT,
             1.0,
         );
         font::draw(
@@ -309,7 +309,7 @@ impl Scroll {
             12.0 * s,
             30.0 * s,
             12.0 * s,
-            0x9A9AA3,
+            crate::paint::UI_MUTED,
             1.0,
         );
         let Ok(mut buffer) = self.surface.buffer_mut() else {
