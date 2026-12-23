@@ -788,6 +788,30 @@ impl App {
         }
     }
 
+    /// Trims the working set once Snapt is idle again: no capture, scrolling
+    /// screenshot, settings window, pin or open menu needs to stay in memory.
+    fn trim_when_idle(&self) {
+        if self.overlay.is_none()
+            && self.scroll.is_none()
+            && self.settings_window.is_none()
+            && self.pins.is_empty()
+            && !self.menu_open()
+        {
+            platform::trim_memory();
+        }
+    }
+
+    /// Whether Snapt's own tray menu is on screen.
+    #[cfg(target_os = "windows")]
+    fn menu_open(&self) -> bool {
+        self.menu.as_ref().is_some_and(|menu| menu.is_visible())
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    fn menu_open(&self) -> bool {
+        false
+    }
+
     fn open_folder(&self) {
         let _ = std::fs::create_dir_all(&self.settings.folder);
         if let Err(err) = open::that_detached(&self.settings.folder) {
@@ -1118,6 +1142,12 @@ impl ApplicationHandler<UserEvent> for App {
     }
 
     fn resumed(&mut self, _event_loop: &ActiveEventLoop) {}
+
+    /// Runs every time the event loop is about to sleep. Once all windows,
+    /// captures, pins and the menu are gone, this is when Snapt is idle.
+    fn about_to_wait(&mut self, _event_loop: &ActiveEventLoop) {
+        self.trim_when_idle();
+    }
 
     fn user_event(&mut self, event_loop: &ActiveEventLoop, event: UserEvent) {
         match event {

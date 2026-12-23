@@ -99,14 +99,23 @@ impl History {
     pub fn load(limit: usize) -> Self {
         let dir = ProjectDirs::from("io.github", "vkardin", "Snapt")
             .map(|dirs| dirs.cache_dir().join("history"));
-        let mut history = Self {
-            entries: dir.as_deref().map(read_entries).unwrap_or_default(),
+        Self::from_dir(dir, limit)
+    }
+
+    /// Lists `dir` once, keeping the newest `limit` screenshots and deleting
+    /// the files of the rest.
+    fn from_dir(dir: Option<PathBuf>, limit: usize) -> Self {
+        let mut entries = dir.as_deref().map(read_entries).unwrap_or_default();
+        let keep = limit.min(entries.len());
+        for entry in entries.split_off(keep) {
+            let _ = fs::remove_file(entry.path);
+        }
+        Self {
+            entries,
             dir,
             limit,
             writes: Arc::new(PendingWrites::new(limit)),
-        };
-        history.prune();
-        history
+        }
     }
 
     /// Keeps at most `limit` screenshots from now on; 0 turns the history off.
@@ -204,8 +213,9 @@ fn read_entries(dir: &Path) -> Vec<Entry> {
             if path.extension()? != "png" {
                 return None;
             }
-            // Only the header is read, so a long history still loads fast.
-            let (width, height) = image::image_dimensions(&path).ok()?;
+            // Only the header is read, so a long history still loads fast and
+            // doesn't wake up the PNG decoder just to learn the size.
+            let (width, height) = png_dimensions(&path)?;
             Some(Entry {
                 path,
                 time,
@@ -216,6 +226,22 @@ fn read_entries(dir: &Path) -> Vec<Entry> {
         .collect();
     entries.sort_by_key(|e| std::cmp::Reverse(e.time));
     entries
+}
+
+/// The size of a PNG, read from the IHDR chunk at the start of the file.
+/// Anything that is not a PNG with a positive size gives `None`.
+fn png_dimensions(path: &Path) -> Option<(u32, u32)> {
+    use std::io::Read;
+
+    // Signature (8), IHDR length (4), "IHDR" (4), width (4), height (4).
+    let mut head = [0; 24];
+    fs::File::open(path).ok()?.read_exact(&mut head).ok()?;
+    if head[..8] != *b"\x89PNG\r\n\x1a\n" || head[12..16] != *b"IHDR" {
+        return None;
+    }
+    let width = u32::from_be_bytes(head[16..20].try_into().ok()?);
+    let height = u32::from_be_bytes(head[20..24].try_into().ok()?);
+    (width > 0 && height > 0).then_some((width, height))
 }
 
 fn parse_time(stem: &str) -> Option<DateTime<Local>> {
@@ -333,5 +359,59 @@ mod tests {
         let mut history = temp_history("off", 0);
         history.add(&RgbaImage::new(1, 1));
         assert!(history.entries().is_empty());
+    }
+
+    #[test]
+    fn sizes_come_from_the_png_header_and_broken_files_are_skipped() {
+        let dir = std::env::temp_dir().join(format!("snapt-history-png-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let shot = dir.join("20261025-180409.000.png");
+        RgbaImage::from_pixel(320, 200, Rgba([1, 2, 3, 255]))
+            .save_with_format(&shot, image::ImageFormat::Png)
+            .unwrap();
+        assert_eq!(png_dimensions(&shot), Some((320, 200)));
+
+        let broken = dir.join("20261025-180410.000.png");
+        fs::write(&broken, b"not a png at all, just some bytes").unwrap();
+        assert_eq!(png_dimensions(&broken), None);
+        let wrong_chunk = dir.join("20261025-180411.000.png");
+        let mut bytes = [0u8; 24];
+        bytes[..8].copy_from_slice(b"\x89PNG\r\n\x1a\n");
+        bytes[12..16].copy_from_slice(b"JUNK");
+        fs::write(&wrong_chunk, bytes).unwrap();
+        assert_eq!(png_dimensions(&wrong_chunk), None);
+        let short = dir.join("20261025-180412.000.png");
+        fs::write(&short, b"\x89PNG\r\n\x1a\n").unwrap();
+        assert_eq!(png_dimensions(&short), None);
+        assert_eq!(png_dimensions(&dir.join("missing.png")), None);
+
+        let entries = read_entries(&dir);
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].path, shot);
+        assert_eq!((entries[0].width, entries[0].height), (320, 200));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn loading_keeps_the_newest_shots_and_deletes_the_rest() {
+        let dir = std::env::temp_dir().join(format!("snapt-history-load-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let old = dir.join("20261025-180407.000.png");
+        let mid = dir.join("20261025-180408.000.png");
+        let new = dir.join("20261025-180409.000.png");
+        for path in [&old, &mid, &new] {
+            RgbaImage::new(4, 3)
+                .save_with_format(path, image::ImageFormat::Png)
+                .unwrap();
+        }
+        let history = History::from_dir(Some(dir.clone()), 2);
+        assert_eq!(history.entries().len(), 2);
+        assert_eq!(history.entries()[0].path, new);
+        assert_eq!(history.entries()[1].path, mid);
+        assert!(!old.exists());
+        assert!(mid.exists() && new.exists());
+        let _ = fs::remove_dir_all(&dir);
     }
 }

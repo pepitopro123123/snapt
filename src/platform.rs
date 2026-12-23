@@ -25,6 +25,20 @@ pub fn screen_access() -> bool {
     true
 }
 
+/// Trims Snapt's working set so an idle Snapt takes less memory. Windows keeps
+/// the pages a process touched in its working set well after they are free, so
+/// the app calls this whenever its windows and captures are gone. Elsewhere the
+/// system already handles it.
+pub fn trim_memory() {
+    #[cfg(target_os = "windows")]
+    {
+        use windows::Win32::System::Threading::{GetCurrentProcess, SetProcessWorkingSetSize};
+        // SAFETY: the current process pseudo handle needs no closing, and -1 for
+        // both sizes tells Windows to remove as much of the working set as it can.
+        let _ = unsafe { SetProcessWorkingSetSize(GetCurrentProcess(), usize::MAX, usize::MAX) };
+    }
+}
+
 /// Whether this is a Wayland session, where shortcuts and screenshots go through the portal.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub fn is_wayland() -> bool {
