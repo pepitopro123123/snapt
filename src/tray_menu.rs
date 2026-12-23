@@ -877,7 +877,7 @@ fn draw_glyph(pixmap: &mut Pixmap, glyph: Glyph, color: u32, t: Transform) {
 }
 
 #[cfg(target_os = "windows")]
-pub use window::MenuWindow;
+pub use window::TrayMenu;
 
 #[cfg(target_os = "windows")]
 mod window {
@@ -915,7 +915,73 @@ mod window {
         scale: f64,
     }
 
-    pub struct MenuWindow {
+    /// Snapt's own tray menu: its window is made on the first click on the
+    /// tray icon and dropped when the menu closes.
+    pub struct TrayMenu {
+        window: Option<MenuWindow>,
+        /// When the menu last closed.
+        hidden_at: Option<Instant>,
+    }
+
+    impl TrayMenu {
+        pub fn new() -> Self {
+            Self {
+                window: None,
+                hidden_at: None,
+            }
+        }
+
+        pub fn is_visible(&self) -> bool {
+            self.window.is_some()
+        }
+
+        pub fn id(&self) -> Option<WindowId> {
+            self.window.as_ref().map(MenuWindow::id)
+        }
+
+        /// Opens the menu at `at`, the clicked point of the tray icon, or
+        /// closes it when it is open: a second click on the icon toggles it.
+        pub fn toggle(
+            &mut self,
+            event_loop: &ActiveEventLoop,
+            at: PhysicalPosition<f64>,
+            model: Model,
+        ) -> Result<()> {
+            if self.window.is_some() {
+                self.window = None;
+                self.hidden_at = Some(Instant::now());
+            } else if self.hidden_at.is_some_and(|t| t.elapsed() < REOPEN_DELAY) {
+                // The click itself took the focus away and closed the menu a moment ago.
+                self.hidden_at = None;
+            } else {
+                self.hidden_at = None;
+                let mut window = MenuWindow::open(event_loop)?;
+                window.show(event_loop, at, model);
+                self.window = Some(window);
+            }
+            Ok(())
+        }
+
+        /// Handles an event of the menu window; returns the command the user picked, if any.
+        pub fn window_event(&mut self, event: WindowEvent) -> Option<Command> {
+            let window = self.window.as_mut()?;
+            let command = window.window_event(event);
+            if !window.is_visible() {
+                self.window = None;
+                self.hidden_at = Some(Instant::now());
+            }
+            command
+        }
+
+        /// Shows what changed while the menu is open, such as the update check.
+        pub fn update(&mut self, model: Model) {
+            if let Some(window) = &mut self.window {
+                window.update(model);
+            }
+        }
+    }
+
+    struct MenuWindow {
         // Declared before the context so the surface drops first.
         surface: Surface<OwnedDisplayHandle, Rc<Window>>,
         window: Rc<Window>,
@@ -929,7 +995,6 @@ mod window {
         anchor: PhysicalPosition<f64>,
         screen: Screen,
         visible: bool,
-        hidden_at: Option<Instant>,
     }
 
     impl MenuWindow {
@@ -970,35 +1035,19 @@ mod window {
                     scale: 1.0,
                 },
                 visible: false,
-                hidden_at: None,
             })
         }
 
-        pub fn id(&self) -> WindowId {
+        fn id(&self) -> WindowId {
             self.window.id()
         }
 
-        pub fn is_visible(&self) -> bool {
+        fn is_visible(&self) -> bool {
             self.visible
         }
 
-        /// Opens the menu at `at`, the clicked point of the tray icon, or
-        /// closes it when it is open: a second click on the icon toggles it.
-        pub fn toggle(
-            &mut self,
-            event_loop: &ActiveEventLoop,
-            at: PhysicalPosition<f64>,
-            model: Model,
-        ) {
-            if self.visible {
-                self.hide();
-                return;
-            }
-            // The click itself took the focus away and closed the menu a moment ago.
-            if self.hidden_at.is_some_and(|t| t.elapsed() < REOPEN_DELAY) {
-                self.hidden_at = None;
-                return;
-            }
+        /// Opens the menu at `at`, the clicked point of the tray icon.
+        fn show(&mut self, event_loop: &ActiveEventLoop, at: PhysicalPosition<f64>, model: Model) {
             let monitor = event_loop
                 .available_monitors()
                 .find(|m| {
@@ -1029,7 +1078,7 @@ mod window {
         }
 
         /// Shows what changed while the menu is open, such as the update check.
-        pub fn update(&mut self, model: Model) {
+        fn update(&mut self, model: Model) {
             if self.model.as_ref() == Some(&model) {
                 return;
             }
@@ -1040,10 +1089,9 @@ mod window {
             }
         }
 
-        pub fn hide(&mut self) {
+        fn hide(&mut self) {
             if self.visible {
                 self.visible = false;
-                self.hidden_at = Some(Instant::now());
                 self.window.set_visible(false);
             }
             self.hover = None;
@@ -1087,7 +1135,7 @@ mod window {
         }
 
         /// Handles an event; returns the command the user picked, if any.
-        pub fn window_event(&mut self, event: WindowEvent) -> Option<Command> {
+        fn window_event(&mut self, event: WindowEvent) -> Option<Command> {
             match event {
                 WindowEvent::Focused(false) | WindowEvent::CloseRequested => self.hide(),
                 WindowEvent::RedrawRequested => self.redraw(),

@@ -61,11 +61,18 @@ fn item(glyph: Glyph, text: &str, enabled: bool) -> IconMenuItem {
 /// The tray icon and its system menu, in the current interface language.
 ///
 /// On Windows the system menu only stands in when Snapt's own menu (see
-/// `tray_menu`) can't open; a click on the icon opens that one instead.
+/// `tray_menu`) can't open; a click on the icon opens that one instead, so
+/// the system menu and its items are only built if that fallback is needed.
 pub struct Tray {
     // Dropping the icon removes it from the tray.
     #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
     icon: TrayIcon,
+    /// The system menu, once it has been built.
+    items: Option<MenuItems>,
+}
+
+/// The items of the system menu, and the command each one runs.
+struct MenuItems {
     capture: IconMenuItem,
     pick: IconMenuItem,
     scroll_page: IconMenuItem,
@@ -76,9 +83,8 @@ pub struct Tray {
     commands: Vec<(MenuId, Command)>,
 }
 
-impl Tray {
-    /// `status` decides the update item: a new version goes at the top of the menu.
-    pub fn new(settings: &Settings, status: &UpdateStatus) -> Result<Self> {
+impl MenuItems {
+    fn build(settings: &Settings, status: &UpdateStatus) -> Result<(Menu, Self)> {
         let capture = item(Glyph::Capture, t(T::TakeScreenshot), true);
         let pick = item(
             Glyph::Picker,
@@ -159,26 +165,7 @@ impl Tray {
             (quit.id().clone(), Command::Quit),
         ]);
 
-        let icon = Icon::from_rgba(icon::rgba(), icon::SIZE, icon::SIZE)
-            .context("failed to load the tray icon")?;
-        let tooltip = match status {
-            UpdateStatus::Available(version) => t(T::TrayUpdate).replace("{}", version),
-            _ => "Snapt".into(),
-        };
-        let builder = TrayIconBuilder::new()
-            .with_id("snapt")
-            .with_tooltip(tooltip)
-            .with_icon(icon)
-            .with_menu(Box::new(menu));
-        // Clicks open Snapt's own menu; the app shows this one only if that fails.
-        #[cfg(target_os = "windows")]
-        let builder = builder
-            .with_menu_on_left_click(false)
-            .with_menu_on_right_click(false);
-        let tray = builder.build().context("failed to create the tray icon")?;
-
-        let mut tray = Self {
-            icon: tray,
+        let mut items = Self {
             capture,
             pick,
             scroll_page,
@@ -188,19 +175,13 @@ impl Tray {
             update,
             commands,
         };
-        tray.set_update(status);
-        tray.sync(settings);
-        Ok(tray)
-    }
-
-    /// Opens the system menu at the tray icon.
-    #[cfg(target_os = "windows")]
-    pub fn show_menu(&self) {
-        self.icon.show_menu();
+        items.set_update(status);
+        items.sync(settings);
+        Ok((menu, items))
     }
 
     /// Shows how the update check went on the update item.
-    pub fn set_update(&mut self, status: &UpdateStatus) {
+    fn set_update(&mut self, status: &UpdateStatus) {
         let row = update_row(status);
         self.update.set_text(&row.text);
         self.update.set_icon(menu_icon(row.glyph));
@@ -213,7 +194,7 @@ impl Tray {
     }
 
     /// Lists `entries` in the history submenu, newest first.
-    pub fn set_history(&mut self, entries: &[Entry]) {
+    fn set_history(&mut self, entries: &[Entry]) {
         while self.history.remove_at(0).is_some() {}
         self.commands
             .retain(|(_, c)| !matches!(c, Command::History(_) | Command::ClearHistory));
@@ -241,16 +222,16 @@ impl Tray {
     }
 
     /// Enables "Repeat last area" once there is an area to repeat.
-    pub fn set_can_repeat(&self, on: bool) {
+    fn set_can_repeat(&self, on: bool) {
         self.repeat.set_enabled(on);
     }
 
-    pub fn command(&self, id: &MenuId) -> Option<Command> {
+    fn command(&self, id: &MenuId) -> Option<Command> {
         self.commands.iter().find(|(i, _)| i == id).map(|(_, c)| *c)
     }
 
     /// Shows the current shortcuts next to their items.
-    pub fn sync(&self, settings: &Settings) {
+    fn sync(&self, settings: &Settings) {
         for (item, text, which) in [
             (&self.capture, T::TakeScreenshot, Shortcut::Capture),
             (&self.pick, T::PickColor, Shortcut::Pick),
@@ -267,6 +248,94 @@ impl Tray {
         }
         self.scroll_page
             .set_enabled(settings.is_enabled(Feature::Scroll));
+    }
+}
+
+impl Tray {
+    /// `status` decides the update item: a new version goes at the top of the menu.
+    #[cfg_attr(target_os = "windows", allow(unused_variables))]
+    pub fn new(settings: &Settings, status: &UpdateStatus) -> Result<Self> {
+        #[cfg(not(target_os = "windows"))]
+        let (menu, items) = MenuItems::build(settings, status)?;
+
+        let icon = Icon::from_rgba(icon::rgba(), icon::SIZE, icon::SIZE)
+            .context("failed to load the tray icon")?;
+        let tooltip = match status {
+            UpdateStatus::Available(version) => t(T::TrayUpdate).replace("{}", version),
+            _ => "Snapt".into(),
+        };
+        let builder = TrayIconBuilder::new()
+            .with_id("snapt")
+            .with_tooltip(tooltip)
+            .with_icon(icon);
+        #[cfg(not(target_os = "windows"))]
+        let builder = builder.with_menu(Box::new(menu));
+        // Clicks open Snapt's own menu; the app shows this one only if that fails.
+        #[cfg(target_os = "windows")]
+        let builder = builder
+            .with_menu_on_left_click(false)
+            .with_menu_on_right_click(false);
+        let icon = builder.build().context("failed to create the tray icon")?;
+
+        Ok(Self {
+            icon,
+            #[cfg(not(target_os = "windows"))]
+            items: Some(items),
+            #[cfg(target_os = "windows")]
+            items: None,
+        })
+    }
+
+    /// Opens the system menu at the tray icon, building it on first use.
+    #[cfg(target_os = "windows")]
+    pub fn show_menu(
+        &mut self,
+        settings: &Settings,
+        status: &UpdateStatus,
+        entries: &[Entry],
+        can_repeat: bool,
+    ) -> Result<()> {
+        if self.items.is_none() {
+            let (menu, mut items) = MenuItems::build(settings, status)?;
+            items.set_history(entries);
+            items.set_can_repeat(can_repeat);
+            self.icon.set_menu(Some(Box::new(menu)));
+            self.items = Some(items);
+        }
+        self.icon.show_menu();
+        Ok(())
+    }
+
+    /// Shows how the update check went on the update item.
+    pub fn set_update(&mut self, status: &UpdateStatus) {
+        if let Some(items) = &mut self.items {
+            items.set_update(status);
+        }
+    }
+
+    /// Lists `entries` in the history submenu, newest first.
+    pub fn set_history(&mut self, entries: &[Entry]) {
+        if let Some(items) = &mut self.items {
+            items.set_history(entries);
+        }
+    }
+
+    /// Enables "Repeat last area" once there is an area to repeat.
+    pub fn set_can_repeat(&self, on: bool) {
+        if let Some(items) = &self.items {
+            items.set_can_repeat(on);
+        }
+    }
+
+    pub fn command(&self, id: &MenuId) -> Option<Command> {
+        self.items.as_ref().and_then(|items| items.command(id))
+    }
+
+    /// Shows the current shortcuts next to their items.
+    pub fn sync(&self, settings: &Settings) {
+        if let Some(items) = &self.items {
+            items.sync(settings);
+        }
     }
 }
 

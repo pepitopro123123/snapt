@@ -76,7 +76,7 @@ pub struct App {
     tray: Option<Tray>,
     /// Snapt's own tray menu, made on the first click on the tray icon.
     #[cfg(target_os = "windows")]
-    menu: Option<crate::tray_menu::MenuWindow>,
+    menu: crate::tray_menu::TrayMenu,
     overlay: Option<Overlay>,
     pins: Vec<Pin>,
     scroll: Option<Scroll>,
@@ -116,7 +116,7 @@ impl App {
             registered: [None; Shortcut::ALL.len()],
             tray: None,
             #[cfg(target_os = "windows")]
-            menu: None,
+            menu: crate::tray_menu::TrayMenu::new(),
             overlay: None,
             pins: Vec::new(),
             scroll: None,
@@ -690,13 +690,9 @@ impl App {
             tray.set_update(&self.update_status);
         }
         #[cfg(target_os = "windows")]
-        if let Some(menu) = &self.menu
-            && menu.is_visible()
-        {
+        if self.menu.is_visible() {
             let model = self.menu_model();
-            if let Some(menu) = &mut self.menu {
-                menu.update(model);
-            }
+            self.menu.update(model);
         }
         self.redraw_settings();
     }
@@ -732,21 +728,19 @@ impl App {
     /// Opens Snapt's own menu at the clicked tray icon, or the system menu if it can't.
     #[cfg(target_os = "windows")]
     fn open_tray_menu(&mut self, event_loop: &ActiveEventLoop, at: PhysicalPosition<f64>) {
-        if self.menu.is_none() {
-            match crate::tray_menu::MenuWindow::open(event_loop) {
-                Ok(menu) => self.menu = Some(menu),
-                Err(err) => {
-                    log::error!("{err:#}");
-                    if let Some(tray) = &self.tray {
-                        tray.show_menu();
-                    }
-                    return;
-                }
-            }
-        }
         let model = self.menu_model();
-        if let Some(menu) = &mut self.menu {
-            menu.toggle(event_loop, at, model);
+        if let Err(err) = self.menu.toggle(event_loop, at, model) {
+            log::error!("{err:#}");
+            if let Some(tray) = &mut self.tray
+                && let Err(err) = tray.show_menu(
+                    &self.settings,
+                    &self.update_status,
+                    self.history.entries(),
+                    self.last_area.is_some(),
+                )
+            {
+                log::error!("failed to show the tray menu: {err:#}");
+            }
         }
     }
 
@@ -1232,10 +1226,8 @@ impl ApplicationHandler<UserEvent> for App {
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, id: WindowId, event: WindowEvent) {
         #[cfg(target_os = "windows")]
-        if let Some(menu) = &mut self.menu
-            && menu.id() == id
-        {
-            if let Some(command) = menu.window_event(event) {
+        if self.menu.id() == Some(id) {
+            if let Some(command) = self.menu.window_event(event) {
                 self.run_command(event_loop, command);
             }
             return;
