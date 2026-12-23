@@ -123,6 +123,8 @@ pub enum T {
     PressShortcut,
     ShortcutTaken,
     ShortcutInvalid,
+    ShortcutBare,
+    ShortcutBareEditor,
     Reset,
     Folder,
     Open,
@@ -445,6 +447,24 @@ pub fn tr(lang: Lang, key: T) -> &'static str {
             "Используйте клавишу с Ctrl, Alt или Shift, либо PrtSc или F1–F12."
         }
         (ShortcutInvalid, Uk) => "Використайте клавішу з Ctrl, Alt чи Shift, або PrtSc чи F1–F12.",
+        (ShortcutBare, En) => {
+            "Are you sure? This shortcut will work in every app and can be triggered by accident while you type. Press the key again to use it anyway, or Esc to cancel."
+        }
+        (ShortcutBare, Ru) => {
+            "Вы уверены? Эта клавиша будет работать во всех программах и может случайно сработать при вводе текста. Нажмите её ещё раз, чтобы всё равно назначить, или Esc, чтобы отменить."
+        }
+        (ShortcutBare, Uk) => {
+            "Ви впевнені? Ця клавіша працюватиме в усіх програмах і може випадково спрацювати під час введення тексту. Натисніть її ще раз, щоб усе одно призначити, або Esc, щоб скасувати."
+        }
+        (ShortcutBareEditor, En) => {
+            "Are you sure? This shortcut could be triggered by accident while you use the editor or get in the way of the editor's own keys. Press the key again to use it anyway, or Esc to cancel."
+        }
+        (ShortcutBareEditor, Ru) => {
+            "Вы уверены? Эта клавиша может случайно сработать в редакторе или помешать его собственным клавишам. Нажмите её ещё раз, чтобы всё равно назначить, или Esc, чтобы отменить."
+        }
+        (ShortcutBareEditor, Uk) => {
+            "Ви впевнені? Ця клавіша може випадково спрацювати в редакторі або завадити його власним клавішам. Натисніть її ще раз, щоб усе одно призначити, або Esc, щоб скасувати."
+        }
         (Reset, En) => "Reset",
         (Reset, Ru) => "Сбросить",
         (Reset, Uk) => "Скинути",
@@ -880,6 +900,8 @@ mod tests {
                 T::SearchFallback,
                 T::StartAtLogin,
                 T::ShortcutInvalid,
+                T::ShortcutBare,
+                T::ShortcutBareEditor,
                 T::ReadQr,
                 T::NoQr,
                 T::HidePersonal,

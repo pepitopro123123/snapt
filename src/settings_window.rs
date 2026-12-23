@@ -216,8 +216,8 @@ enum Id {
 /// A message shown in the window after something went wrong.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Notice {
-    ShortcutTaken,
-    ShortcutInvalid,
+    ShortcutTaken(Shortcut),
+    ShortcutInvalid(Shortcut),
     ReplaceFailed,
     ImportFailed,
 }
@@ -263,6 +263,7 @@ struct Palette {
     /// The selected sidebar item and turned-on tiles.
     pill: u32,
     error: u32,
+    warning: u32,
 }
 
 const DARK: Palette = Palette {
@@ -281,6 +282,7 @@ const DARK: Palette = Palette {
     link_hover: 0xCBBEFF,
     pill: 0x40347B,
     error: 0xFFA3A3,
+    warning: 0xFFD08A,
 };
 
 const LIGHT: Palette = Palette {
@@ -299,7 +301,32 @@ const LIGHT: Palette = Palette {
     link_hover: 0x6B4DFF,
     pill: 0xE0D9FA,
     error: 0xB3261E,
+    warning: 0x8A5A00,
 };
+
+/// A key with no modifiers waiting for a second press before it is used.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Bare {
+    which: Shortcut,
+    hotkey: String,
+}
+
+/// Where a key press takes shortcut recording.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Recorded {
+    /// Keep listening: a modifier went down on its own, or a held key repeated.
+    Wait,
+    /// Keep listening: a bare key waits for a second press to confirm it.
+    Bare,
+    /// Stop listening and use this shortcut.
+    Set(String),
+    /// Stop listening and clear the shortcut.
+    Clear,
+    /// Stop listening; the key can't be a shortcut.
+    Invalid,
+    /// Stop listening and keep the old shortcut.
+    Cancel,
+}
 
 /// Everything a frame shows besides the settings themselves.
 #[derive(Debug, Clone)]
@@ -307,6 +334,8 @@ struct View {
     section: Section,
     scroll: f32,
     recording: Option<Shortcut>,
+    /// A bare key pressed while recording, waiting to be pressed again.
+    bare: Option<Bare>,
     notice: Option<Notice>,
     menu_open: bool,
     query: String,
@@ -324,6 +353,7 @@ impl View {
             section: Section::General,
             scroll: 0.0,
             recording: None,
+            bare: None,
             notice: None,
             menu_open: false,
             query: String::new(),
@@ -332,6 +362,73 @@ impl View {
             confirm_reset: None,
             dark: true,
         }
+    }
+
+    /// Moves shortcut recording along for a key press.
+    fn record_key(
+        &mut self,
+        which: Shortcut,
+        code: KeyCode,
+        modifiers: ModifiersState,
+        repeat: bool,
+    ) -> Recorded {
+        if repeat {
+            return Recorded::Wait;
+        }
+        if code == KeyCode::Escape {
+            self.stop_recording();
+            return Recorded::Cancel;
+        }
+        // Wait for the key that comes with the modifiers.
+        let modifier_only = matches!(
+            code,
+            KeyCode::ControlLeft
+                | KeyCode::ControlRight
+                | KeyCode::ShiftLeft
+                | KeyCode::ShiftRight
+                | KeyCode::AltLeft
+                | KeyCode::AltRight
+                | KeyCode::SuperLeft
+                | KeyCode::SuperRight
+        );
+        if modifier_only {
+            return Recorded::Wait;
+        }
+        // Backspace or Delete alone clears the shortcut; capture always keeps one.
+        if matches!(code, KeyCode::Backspace | KeyCode::Delete)
+            && modifiers.is_empty()
+            && which != Shortcut::Capture
+        {
+            self.stop_recording();
+            return Recorded::Clear;
+        }
+        if let Some(hotkey) = hotkey_from(modifiers, code) {
+            self.stop_recording();
+            return Recorded::Set(hotkey);
+        }
+        // A bare key is allowed after a warning; pressing it again confirms it.
+        if modifiers.is_empty()
+            && let Some(hotkey) = bare_hotkey_from(code)
+        {
+            let confirmed = self
+                .bare
+                .as_ref()
+                .is_some_and(|b| b.which == which && b.hotkey == hotkey);
+            if confirmed {
+                self.stop_recording();
+                return Recorded::Set(hotkey);
+            }
+            self.bare = Some(Bare { which, hotkey });
+            return Recorded::Bare;
+        }
+        self.stop_recording();
+        Recorded::Invalid
+    }
+
+    /// Stops listening for a shortcut and drops any bare key waiting to be confirmed.
+    fn stop_recording(&mut self) -> bool {
+        self.bare = None;
+        self.recording.take().is_some()
     }
 }
 
@@ -444,7 +541,7 @@ impl SettingsWindow {
             }
             WindowEvent::Focused(false) => {
                 let mut actions = self.blur();
-                if self.view.recording.take().is_some() {
+                if self.view.stop_recording() {
                     actions.push(Action::Recording(false));
                 }
                 self.window.request_redraw();
@@ -463,6 +560,7 @@ impl SettingsWindow {
 
     fn close(&mut self) -> Action {
         self.view.recording = None;
+        self.view.bare = None;
         self.view.menu_open = false;
         self.view.focus = None;
         self.view.file_name = None;
@@ -540,7 +638,7 @@ impl SettingsWindow {
         let Some(id) = hover else {
             return actions;
         };
-        if !matches!(id, Id::Hotkey(_)) && self.view.recording.take().is_some() {
+        if !matches!(id, Id::Hotkey(_)) && self.view.stop_recording() {
             actions.push(Action::Recording(false));
         }
         let action = match id {
@@ -557,6 +655,7 @@ impl SettingsWindow {
             Id::Hotkey(which) => {
                 let listening = self.view.recording != Some(which);
                 self.view.recording = listening.then_some(which);
+                self.view.bare = None;
                 self.notice = None;
                 Action::Recording(listening)
             }
@@ -626,7 +725,7 @@ impl SettingsWindow {
             return Vec::new();
         };
         if let Some(which) = self.view.recording {
-            return self.record(which, code);
+            return self.record(which, code, event.repeat);
         }
         if self.view.menu_open {
             if code == KeyCode::Escape {
@@ -716,40 +815,22 @@ impl SettingsWindow {
     }
 
     /// Turns a key press into the shortcut being recorded.
-    fn record(&mut self, which: Shortcut, code: KeyCode) -> Vec<Action> {
-        if code == KeyCode::Escape {
-            self.view.recording = None;
-            self.window.request_redraw();
-            return vec![Action::Recording(false)];
-        }
-        // Wait for the key that comes with the modifiers.
-        let modifier_only = matches!(
-            code,
-            KeyCode::ControlLeft
-                | KeyCode::ControlRight
-                | KeyCode::ShiftLeft
-                | KeyCode::ShiftRight
-                | KeyCode::AltLeft
-                | KeyCode::AltRight
-                | KeyCode::SuperLeft
-                | KeyCode::SuperRight
-        );
-        if modifier_only {
-            return Vec::new();
-        }
-        self.view.recording = None;
+    fn record(&mut self, which: Shortcut, code: KeyCode, repeat: bool) -> Vec<Action> {
+        let recorded = self.view.record_key(which, code, self.modifiers, repeat);
         self.window.request_redraw();
-        // Backspace or Delete alone clears the shortcut; capture always keeps one.
-        let clear = matches!(code, KeyCode::Backspace | KeyCode::Delete);
-        if clear && self.modifiers.is_empty() && which != Shortcut::Capture {
-            return vec![Action::Hotkey(which, String::new())];
-        }
-        match hotkey_from(self.modifiers, code) {
-            Some(hotkey) => vec![Action::Hotkey(which, hotkey)],
-            None => {
-                self.notice = Some(Notice::ShortcutInvalid);
+        match recorded {
+            Recorded::Wait => Vec::new(),
+            Recorded::Bare => {
+                self.notice = None;
+                Vec::new()
+            }
+            Recorded::Set(hotkey) => vec![Action::Hotkey(which, hotkey)],
+            Recorded::Clear => vec![Action::Hotkey(which, String::new())],
+            Recorded::Invalid => {
+                self.notice = Some(Notice::ShortcutInvalid(which));
                 vec![Action::Recording(false)]
             }
+            Recorded::Cancel => vec![Action::Recording(false)],
         }
     }
 
@@ -813,18 +894,32 @@ impl SettingsWindow {
 /// Builds `Ctrl+Shift+S`-style text from a key press, or `None` when the key
 /// needs a modifier and has none.
 fn hotkey_from(modifiers: ModifiersState, code: KeyCode) -> Option<String> {
+    let standalone = matches!(
+        code,
+        KeyCode::PrintScreen | KeyCode::Pause | KeyCode::Insert
+    ) || {
+        let name = format!("{code:?}");
+        name.len() >= 2 && name.starts_with('F') && name[1..].chars().all(|c| c.is_ascii_digit())
+    };
+    if modifiers.is_empty() && !standalone {
+        return None;
+    }
+    hotkey_text(modifiers, code)
+}
+
+/// Builds the shortcut a key with no modifiers stands for, even when
+/// [`hotkey_from`] refuses it on its own.
+fn bare_hotkey_from(code: KeyCode) -> Option<String> {
+    hotkey_text(ModifiersState::empty(), code)
+}
+
+/// Joins the modifiers and the key into the text `global-hotkey` parses.
+fn hotkey_text(modifiers: ModifiersState, code: KeyCode) -> Option<String> {
     let name = format!("{code:?}");
     let key = name
         .strip_prefix("Key")
         .or_else(|| name.strip_prefix("Digit"))
-        .unwrap_or(&name)
-        .to_string();
-    let standalone = matches!(
-        code,
-        KeyCode::PrintScreen | KeyCode::Pause | KeyCode::Insert
-    ) || (key.len() >= 2
-        && key.starts_with('F')
-        && key[1..].chars().all(|c| c.is_ascii_digit()));
+        .unwrap_or(&name);
     let mut parts = Vec::new();
     if modifiers.control_key() {
         parts.push("Ctrl");
@@ -842,14 +937,7 @@ fn hotkey_from(modifiers: ModifiersState, code: KeyCode) -> Option<String> {
             "Super"
         });
     }
-    if parts.is_empty() && !standalone {
-        return None;
-    }
-    let hotkey = parts
-        .into_iter()
-        .chain([key.as_str()])
-        .collect::<Vec<_>>()
-        .join("+");
+    let hotkey = parts.into_iter().chain([key]).collect::<Vec<_>>().join("+");
     hotkey
         .parse::<global_hotkey::hotkey::HotKey>()
         .is_ok()
@@ -1306,7 +1394,10 @@ fn shortcuts(page: &mut Page, settings: &Settings, view: &View) {
             if !page.matches(&[label, keys]) {
                 continue;
             }
-            let y = page.row(label, None);
+            let p = page.ui.p;
+            let y = page.y;
+            page.started = true;
+            page.ui.label(label, LEFT, y + 14.0, 13.0, p.text);
             let active = view.recording == Some(which);
             let field = if active {
                 t(T::PressShortcut).to_string()
@@ -1331,21 +1422,49 @@ fn shortcuts(page: &mut Page, settings: &Settings, view: &View) {
                     false,
                 );
             }
+            let mut h = ROW;
+            if let Some((message, color)) = shortcut_message(which, view, active, p) {
+                let lines = page
+                    .ui
+                    .wrapped(&message, LEFT, y + 40.0, RIGHT - LEFT, 12.0, color);
+                h = 40.0 + lines + 10.0;
+            }
+            page.ui.fill(
+                SkRect::from_xywh(LEFT, y + h - 0.5, RIGHT - LEFT, 1.0),
+                0.0,
+                p.line,
+            );
+            page.y = y + h;
         }
     }
-    let message = match view.notice {
-        Some(Notice::ShortcutTaken) => Some(t(T::ShortcutTaken)),
-        Some(Notice::ShortcutInvalid) => Some(t(T::ShortcutInvalid)),
-        _ => None,
-    };
-    if let Some(message) = message
-        && !page.searching()
+}
+
+/// The warning or error shown under the row of `which`, with its color.
+fn shortcut_message(
+    which: Shortcut,
+    view: &View,
+    active: bool,
+    p: Palette,
+) -> Option<(String, u32)> {
+    if active
+        && let Some(bare) = &view.bare
+        && bare.which == which
     {
-        let p = page.ui.p;
-        page.y += page
-            .ui
-            .wrapped(message, LEFT, page.y + 6.0, RIGHT - LEFT, 12.0, p.error)
-            + 12.0;
+        let key = if which.is_global() {
+            T::ShortcutBare
+        } else {
+            T::ShortcutBareEditor
+        };
+        return Some((t(key).to_string(), p.warning));
+    }
+    match view.notice {
+        Some(Notice::ShortcutTaken(w)) if w == which => {
+            Some((t(T::ShortcutTaken).to_string(), p.error))
+        }
+        Some(Notice::ShortcutInvalid(w)) if w == which => {
+            Some((t(T::ShortcutInvalid).to_string(), p.error))
+        }
+        _ => None,
     }
 }
 
@@ -2304,6 +2423,212 @@ mod tests {
         );
         // A bare letter would swallow normal typing.
         assert_eq!(hotkey_from(ModifiersState::empty(), KeyCode::KeyS), None);
+    }
+
+    #[test]
+    fn bare_keys_can_be_hotkeys_after_confirmation() {
+        assert_eq!(
+            bare_hotkey_from(KeyCode::NumpadAdd).as_deref(),
+            Some("NumpadAdd")
+        );
+        assert_eq!(bare_hotkey_from(KeyCode::Equal).as_deref(), Some("Equal"));
+        assert_eq!(bare_hotkey_from(KeyCode::KeyS).as_deref(), Some("S"));
+        assert_eq!(bare_hotkey_from(KeyCode::Meta), None);
+
+        let mut view = View {
+            recording: Some(Shortcut::Capture),
+            ..View::new()
+        };
+        let none = ModifiersState::empty();
+        assert_eq!(
+            view.record_key(Shortcut::Capture, KeyCode::NumpadAdd, none, false),
+            Recorded::Bare
+        );
+        assert_eq!(
+            view.bare.as_ref().map(|b| (b.which, b.hotkey.as_str())),
+            Some((Shortcut::Capture, "NumpadAdd"))
+        );
+        assert_eq!(view.recording, Some(Shortcut::Capture));
+        // Holding the key down doesn't confirm the warning.
+        assert_eq!(
+            view.record_key(Shortcut::Capture, KeyCode::NumpadAdd, none, true),
+            Recorded::Wait
+        );
+        assert_eq!(view.recording, Some(Shortcut::Capture));
+        assert_eq!(
+            view.record_key(Shortcut::Capture, KeyCode::NumpadAdd, none, false),
+            Recorded::Set("NumpadAdd".into())
+        );
+        assert_eq!(view.recording, None);
+        assert_eq!(view.bare, None);
+
+        // A modifier alone leaves the bare key waiting; another key replaces it.
+        let mut view = View {
+            recording: Some(Shortcut::Capture),
+            ..View::new()
+        };
+        assert_eq!(
+            view.record_key(Shortcut::Capture, KeyCode::Equal, none, false),
+            Recorded::Bare
+        );
+        assert_eq!(
+            view.record_key(
+                Shortcut::Capture,
+                KeyCode::ControlLeft,
+                ModifiersState::CONTROL,
+                false
+            ),
+            Recorded::Wait
+        );
+        assert_eq!(
+            view.bare.as_ref().map(|b| (b.which, b.hotkey.as_str())),
+            Some((Shortcut::Capture, "Equal"))
+        );
+        assert_eq!(
+            view.record_key(Shortcut::Capture, KeyCode::KeyS, none, false),
+            Recorded::Bare
+        );
+        assert_eq!(
+            view.bare.as_ref().map(|b| (b.which, b.hotkey.as_str())),
+            Some((Shortcut::Capture, "S"))
+        );
+        assert_eq!(
+            view.record_key(
+                Shortcut::Capture,
+                KeyCode::KeyS,
+                ModifiersState::CONTROL | ModifiersState::SHIFT,
+                false
+            ),
+            Recorded::Set("Ctrl+Shift+S".into())
+        );
+        assert_eq!(view.recording, None);
+        assert_eq!(view.bare, None);
+
+        // Esc cancels whether or not a key is waiting.
+        let mut view = View {
+            recording: Some(Shortcut::Capture),
+            ..View::new()
+        };
+        assert_eq!(
+            view.record_key(Shortcut::Capture, KeyCode::Equal, none, false),
+            Recorded::Bare
+        );
+        assert_eq!(
+            view.record_key(Shortcut::Capture, KeyCode::Escape, none, false),
+            Recorded::Cancel
+        );
+        assert_eq!(view.recording, None);
+        assert_eq!(view.bare, None);
+
+        // Shift counts as a modifier already; the shortcut is taken right away.
+        let mut view = View {
+            recording: Some(Shortcut::Capture),
+            ..View::new()
+        };
+        assert_eq!(
+            view.record_key(
+                Shortcut::Capture,
+                KeyCode::Equal,
+                ModifiersState::SHIFT,
+                false
+            ),
+            Recorded::Set("Shift+Equal".into())
+        );
+
+        // Backspace clears editor shortcuts, but is just another bare key for capture.
+        let mut view = View {
+            recording: Some(Shortcut::Save),
+            ..View::new()
+        };
+        assert_eq!(
+            view.record_key(Shortcut::Save, KeyCode::Backspace, none, false),
+            Recorded::Clear
+        );
+        assert_eq!(view.recording, None);
+        let mut view = View {
+            recording: Some(Shortcut::Capture),
+            ..View::new()
+        };
+        assert_eq!(
+            view.record_key(Shortcut::Capture, KeyCode::Backspace, none, false),
+            Recorded::Bare
+        );
+        assert_eq!(
+            view.record_key(Shortcut::Capture, KeyCode::Backspace, none, false),
+            Recorded::Set("Backspace".into())
+        );
+
+        // Keys global-hotkey never heard of are still refused.
+        let mut view = View {
+            recording: Some(Shortcut::Capture),
+            ..View::new()
+        };
+        assert_eq!(
+            view.record_key(Shortcut::Capture, KeyCode::Meta, none, false),
+            Recorded::Invalid
+        );
+        assert_eq!(view.recording, None);
+        assert_eq!(view.bare, None);
+    }
+
+    #[test]
+    fn shortcut_notices_name_their_row() {
+        assert_eq!(
+            shortcut_message(
+                Shortcut::Capture,
+                &View {
+                    notice: Some(Notice::ShortcutTaken(Shortcut::Pick)),
+                    ..View::new()
+                },
+                false,
+                DARK,
+            ),
+            None
+        );
+        assert_eq!(
+            shortcut_message(
+                Shortcut::Capture,
+                &View {
+                    notice: Some(Notice::ShortcutTaken(Shortcut::Capture)),
+                    ..View::new()
+                },
+                false,
+                DARK,
+            ),
+            Some((t(T::ShortcutTaken).to_string(), DARK.error))
+        );
+        assert_eq!(
+            shortcut_message(
+                Shortcut::Capture,
+                &View {
+                    recording: Some(Shortcut::Capture),
+                    bare: Some(Bare {
+                        which: Shortcut::Capture,
+                        hotkey: "NumpadAdd".into(),
+                    }),
+                    ..View::new()
+                },
+                true,
+                DARK,
+            ),
+            Some((t(T::ShortcutBare).to_string(), DARK.warning))
+        );
+        assert_eq!(
+            shortcut_message(
+                Shortcut::Copy,
+                &View {
+                    recording: Some(Shortcut::Copy),
+                    bare: Some(Bare {
+                        which: Shortcut::Copy,
+                        hotkey: "C".into(),
+                    }),
+                    ..View::new()
+                },
+                true,
+                DARK,
+            ),
+            Some((t(T::ShortcutBareEditor).to_string(), DARK.warning))
+        );
     }
 
     #[test]

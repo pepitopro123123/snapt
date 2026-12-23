@@ -1085,14 +1085,14 @@ impl App {
             .into_iter()
             .any(|w| w != which && !hotkey.is_empty() && hotkey == self.settings.shortcut(w));
         if taken {
-            return Some(Notice::ShortcutTaken);
+            return Some(Notice::ShortcutTaken(which));
         }
         let previous = std::mem::replace(self.settings.shortcut_mut(which), hotkey);
         self.settings.apply_features();
         if !self.register_hotkey(which) {
             *self.settings.shortcut_mut(which) = previous;
             self.register_hotkey(which);
-            return Some(Notice::ShortcutTaken);
+            return Some(Notice::ShortcutTaken(which));
         }
         if which == Shortcut::Capture
             && self.settings.replace_system.is_on()
