@@ -1089,7 +1089,7 @@ fn section(page: &mut Page, s: Section, settings: &Settings, update: &UpdateStat
 }
 
 fn general(page: &mut Page, settings: &Settings, view: &View) {
-    if page.matches(&[t(T::Language), "language", "язык", "мова"]) {
+    if page.matches(&[t(T::Language), "language", "язык", "мова", "idioma"]) {
         let name = match settings.language {
             Some(lang) => lang.name(),
             None => t(T::SystemLanguage),
@@ -1141,6 +1141,8 @@ fn general(page: &mut Page, settings: &Settings, view: &View) {
         "импорт",
         "експорт",
         "імпорт",
+        "exportar",
+        "importar",
     ];
     if page.matches(&texts) {
         let import_w = font::measure(t(T::Import), 12.0).0 + 20.0;

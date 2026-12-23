@@ -1,4 +1,4 @@
-//! The installer's words in English, Russian and Ukrainian, picked by the system language.
+//! The installer's words in English, Russian, Ukrainian and Spanish, picked by the system language.
 
 pub struct Text {
     pub window: &'static str,
@@ -148,17 +148,56 @@ const UK: Text = Text {
     uninstall_failed: "Не вдалося видалити Snapt",
 };
 
-/// The words for the system language, English when it is neither Russian nor Ukrainian.
+const ES: Text = Text {
+    window: "Instalación de Snapt",
+    version: "Versión",
+    tagline: "Una herramienta de capturas rápida y ligera. Captura cualquier parte de la pantalla, márcala y compártela en segundos.",
+    desktop: "Crear un acceso directo en el escritorio",
+    all_users: "Instalar para todos los usuarios",
+    all_users_hint: "Pide permisos de administrador",
+    folder: "Carpeta",
+    install: "Instalar",
+    update: "Actualizar",
+    reinstall: "Reinstalar",
+    installing: "Instalando Snapt…",
+    closing: "Cerrando Snapt…",
+    copying: "Copiando archivos…",
+    shortcuts: "Creando accesos directos…",
+    registering: "Añadiendo Snapt a Aplicaciones…",
+    installed: "Snapt está instalado",
+    installed_hint: "Pulsa PrtSc para hacer una captura.",
+    launch: "Abrir Snapt",
+    close: "Cerrar",
+    failed: "No se pudo instalar Snapt",
+    retry: "Reintentar",
+    more: "Más del autor",
+    extension: "Extensión de navegador",
+    leveler: "Iguala el volumen de cualquier video: diálogos más altos y explosiones más bajas.",
+    video_glow: "Luz suave del color de la imagen alrededor de cualquier video, como una tira tras una TV.",
+    uninstall_title: "¿Desinstalar Snapt?",
+    uninstall_text: "Se quitarán la aplicación, sus accesos directos y su entrada de inicio automático. Tus capturas y ajustes se conservan.",
+    uninstall: "Desinstalar",
+    cancel: "Cancelar",
+    uninstalling: "Desinstalando Snapt…",
+    removing: "Borrando archivos…",
+    uninstalled: "Snapt está desinstalado",
+    uninstalled_hint: "Gracias por probarlo.",
+    uninstall_failed: "No se pudo desinstalar Snapt",
+};
+
+/// The words for the system language, English when it is none of the four.
 pub fn pick() -> &'static Text {
     let locale = sys_locale::get_locale().unwrap_or_default().to_lowercase();
     if locale.starts_with("ru") {
         &RU
     } else if locale.starts_with("uk") {
         &UK
+    } else if locale.starts_with("es") {
+        &ES
     } else {
         &EN
     }
 }
 
 #[cfg(test)]
-pub const ALL: [&Text; 3] = [&EN, &RU, &UK];
+pub const ALL: [&Text; 4] = [&EN, &RU, &UK, &ES];

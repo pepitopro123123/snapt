@@ -20,7 +20,7 @@
       <li>Select an area on any monitor, with handles to move and resize it</li>
       <li>Pick any color, or take one from the screen with the eyedropper</li>
       <li>Copy the text in the selection</li>
-      <li>In English, Russian and Ukrainian</li>
+      <li>In English, Russian, Ukrainian and Spanish</li>
     </ul>
   </description>
   <launchable type="desktop-id">io.github.vkardin.snapt.desktop</launchable>

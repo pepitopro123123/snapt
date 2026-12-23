@@ -1419,6 +1419,13 @@ mod tests {
                 Page::History,
                 Some(Target::Back),
             ),
+            (
+                "tray-menu-dark-es",
+                crate::i18n::Lang::Es,
+                Theme::Dark,
+                Page::Main,
+                Some(Target::Run(Command::Capture)),
+            ),
         ];
         for (name, lang, theme, page, hover) in cases {
             let _lang = crate::snapshot::language(lang);

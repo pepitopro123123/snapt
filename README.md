@@ -57,7 +57,7 @@ first launch attempt and click **Open Anyway**.
   last one from anywhere with a shortcut of your choice.
 - A settings window with four pages: general options, a shortcut for every action,
   switches to turn off the features you don't use, and switches to hide editor tools.
-- In English, Russian and Ukrainian, and it updates itself from GitHub Releases.
+- In English, Russian, Ukrainian and Spanish, and it updates itself from GitHub Releases.
 
 Planned: Flatpak and code-signed installers.
 
@@ -154,7 +154,7 @@ The tray menu also has:
 
 Pick **Settings…** in the tray menu. There you can:
 
-- switch the language: English, Russian or Ukrainian (it follows the system by default);
+- switch the language: English, Russian, Ukrainian or Spanish (it follows the system by default);
 - on **Shortcuts**, give every action its own keys: capture, color picker, full screen,
   repeat last area, scrolling screenshot of a page, and copy text, scrolling screenshot,
   recording, pin, copy and save on the open
